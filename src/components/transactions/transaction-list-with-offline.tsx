@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OFFLINE_QUEUE_CHANGED_EVENT } from "@/lib/offline-db";
-import { getPendingTransactionRows } from "@/lib/offline-data";
+import { getPendingTransactionRows, type PendingFilters } from "@/lib/offline-data";
 import {
   TransactionList,
   type TransactionRow,
@@ -10,21 +10,23 @@ import {
 
 type TransactionListWithOfflineProps = {
   transactions: TransactionRow[];
+  filters: PendingFilters;
   currency: string;
   showYear?: boolean;
 };
 
 export function TransactionListWithOffline({
   transactions,
+  filters,
   currency,
   showYear,
 }: TransactionListWithOfflineProps) {
   const [pendingRows, setPendingRows] = useState<TransactionRow[]>([]);
 
   const loadPending = useCallback(async () => {
-    const rows = await getPendingTransactionRows();
+    const rows = await getPendingTransactionRows(filters);
     setPendingRows(rows);
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
     const refresh = () => {

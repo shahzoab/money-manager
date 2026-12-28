@@ -2,8 +2,8 @@
 
 import { useBalancesHidden } from "@/components/balance-visibility";
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -16,12 +16,13 @@ type TrendChartProps = {
   currency: string;
 };
 
-function formatMonthLabel(monthKey: string, style: "short" | "long" = "short") {
-  const [year, month] = monthKey.split("-").map(Number);
-  if (!year || !month) return monthKey;
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
-    month: style === "long" ? "long" : "short",
-    year: "numeric",
+function formatLabel(key: string, full = false, singleYear = false) {
+  const [year, month, day] = key.split("-").map(Number);
+  if (!year || !month) return key;
+  return new Date(year, month - 1, day || 1).toLocaleDateString("en-US", {
+    month: full ? "long" : "short",
+    day: day ? "numeric" : undefined,
+    year: full || (!day && !singleYear) ? "numeric" : undefined,
   });
 }
 
@@ -35,6 +36,7 @@ export function TrendChart({ data }: TrendChartProps) {
     );
   }
 
+  const singleYear = data[0].date.slice(0, 4) === data[data.length - 1].date.slice(0, 4);
   return (
     <div>
       <div className="mb-3 flex gap-5 text-xs text-muted-foreground">
@@ -48,28 +50,13 @@ export function TrendChart({ data }: TrendChartProps) {
         </span>
       </div>
       <ResponsiveContainer width="100%" height={240}>
-        <AreaChart
+        <BarChart
           data={data}
+          barGap={1}
+          barCategoryGap={data.length > 20 ? "8%" : "16%"}
+          maxBarSize={28}
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
         >
-          <defs>
-            <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="5%"
-                stopColor="var(--accent-secondary)"
-                stopOpacity={0.3}
-              />
-              <stop
-                offset="95%"
-                stopColor="var(--accent-secondary)"
-                stopOpacity={0}
-              />
-            </linearGradient>
-            <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--expense)" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="var(--expense)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
           <CartesianGrid
             vertical={false}
             strokeDasharray="3 3"
@@ -81,7 +68,7 @@ export function TrendChart({ data }: TrendChartProps) {
             minTickGap={20}
             dataKey="date"
             tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-            tickFormatter={(v) => formatMonthLabel(v)}
+            tickFormatter={(v) => formatLabel(v, false, singleYear)}
           />
           <YAxis
             hide={hidden}
@@ -95,8 +82,9 @@ export function TrendChart({ data }: TrendChartProps) {
           />
           {!hidden && (
             <Tooltip
+              cursor={{ fill: "var(--surface-elevated)" }}
               formatter={(value) => Number(value).toLocaleString("en-US")}
-              labelFormatter={(label) => formatMonthLabel(String(label), "long")}
+              labelFormatter={(label) => formatLabel(String(label), true)}
               contentStyle={{
                 background: "var(--surface)",
                 border: "1px solid var(--border)",
@@ -105,25 +93,21 @@ export function TrendChart({ data }: TrendChartProps) {
               }}
             />
           )}
-          <Area
-            type="monotone"
+          <Bar
+            radius={[3, 3, 0, 0]}
             isAnimationActive={false}
             name="Income"
             dataKey="income"
-            stroke="var(--accent-secondary)"
-            fill="url(#incomeGrad)"
-            strokeWidth={2}
+            fill="var(--accent-secondary)"
           />
-          <Area
-            type="monotone"
+          <Bar
+            radius={[3, 3, 0, 0]}
             isAnimationActive={false}
             name="Expenses"
             dataKey="expense"
-            stroke="var(--expense)"
-            fill="url(#expenseGrad)"
-            strokeWidth={2}
+            fill="var(--expense)"
           />
-        </AreaChart>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

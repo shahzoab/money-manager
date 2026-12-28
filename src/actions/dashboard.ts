@@ -11,7 +11,7 @@ import {
   loadUserCategories,
   loadUserSettings,
 } from "@/lib/data-loaders";
-import { TransactionType } from "@/generated/prisma/client";
+import { cashFlow, previousRange, reportTotals } from "@/lib/reporting";
 import { summarizeTransactions } from "@/lib/dashboard-aggregation";
 
 export async function getDashboardData(options?: {
@@ -63,6 +63,7 @@ export async function getDashboardData(options?: {
 }
 
 export async function getChartData(options?: {
+  compare?: boolean;
   period?: Period;
   accountId?: string;
   customFrom?: Date;
@@ -80,50 +81,17 @@ export async function getChartData(options?: {
     weekStartsOn,
   );
 
-  const [transactions, categories] = await Promise.all([
-    loadPeriodTransactions(
-      userId,
-      from?.toISOString() ?? "",
-      to?.toISOString() ?? "",
-      options?.accountId ?? "",
-    ),
+  const range = options?.compare ? previousRange(period, { from, to }) : null;
+  const load = (start?: Date, end?: Date) => loadPeriodTransactions(
+    userId, start?.toISOString() ?? "", end?.toISOString() ?? "", options?.accountId ?? "",
+  );
+  const [transactions, categories, prior] = await Promise.all([
+    load(from, to),
     loadUserCategories(userId),
+    range ? load(range.from, range.to) : null,
   ]);
-
-  const byCategory: Record<string, number> = {};
-  const monthlyTotals: Record<string, { income: number; expense: number }> = {};
-  let totalIncome = 0;
-  let totalExpense = 0;
-
-  for (const tx of transactions) {
-    if (tx.isReconciliation) continue;
-    const amount = Number(tx.amountInBaseCurrency);
-    const monthKey = tx.date.slice(0, 7);
-
-    if (!monthlyTotals[monthKey]) {
-      monthlyTotals[monthKey] = { income: 0, expense: 0 };
-    }
-
-    if (tx.type === TransactionType.INCOME) {
-      totalIncome += amount;
-      monthlyTotals[monthKey].income += amount;
-    }
-    if (tx.type === TransactionType.EXPENSE) {
-      totalExpense += amount;
-      monthlyTotals[monthKey].expense += amount;
-      const catId = tx.categoryId ?? "uncategorized";
-      byCategory[catId] = (byCategory[catId] ?? 0) + amount;
-    }
-  }
-
-  const trendData = Object.entries(monthlyTotals)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, vals]) => ({
-      date,
-      income: vals.income,
-      expense: vals.expense,
-      net: vals.income - vals.expense,
-    }));
+  const { byCategory, summary } = reportTotals(transactions);
+  const previous = prior ? reportTotals(prior) : null;
 
   const categoryChart = categories
     .filter((c) => c.type === "EXPENSE")
@@ -132,18 +100,21 @@ export async function getChartData(options?: {
       name: c.name,
       color: c.color,
       icon: c.icon,
-      amount: byCategory[c.id] ?? 0,
+      amount: byCategory.get(c.id) ?? 0,
+      previous: previous ? previous.byCategory.get(c.id) ?? 0 : null,
       limit: c.monthlyLimit ? Number(c.monthlyLimit) : null,
     }))
     .filter((c) => c.amount > 0 || c.limit)
     .sort((a, b) => b.amount - a.amount);
 
   return {
-    totalIncome,
-    totalExpense,
-    net: totalIncome - totalExpense,
+    summary,
+    previous: previous?.summary ?? null,
+    range,
+    uncategorized: byCategory.get(null) ?? 0,
+    previousUncategorized: previous ? previous.byCategory.get(null) ?? 0 : null,
     categoryChart,
-    trendData,
+    ...cashFlow(transactions, { from, to }),
     baseCurrency: settings?.defaultCurrency ?? "USD",
   };
 }

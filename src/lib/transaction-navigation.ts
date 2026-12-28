@@ -1,3 +1,5 @@
+export const UNCATEGORIZED = "uncategorized";
+
 export function getAddTransactionHref(
   pathname: string,
   searchParams: { get(name: string): string | null; toString(): string },
@@ -6,6 +8,7 @@ export function getAddTransactionHref(
   if (pathname === "/transactions") {
     for (const key of ["type", "account", "category"]) {
       const value = searchParams.get(key);
+      if (key === "category" && value === UNCATEGORIZED) continue;
       if (value && value !== "all") params.set(key, value);
     }
     const query = searchParams.toString();
@@ -39,4 +42,22 @@ export function getDuplicateTransactionHref(id: string, returnTo?: string): stri
   const list = getTransactionsReturnHref(returnTo);
   if (list !== "/transactions") params.set("returnTo", list);
   return `/transactions/new?${params}`;
+}
+
+export function getReportCategoryHref(
+  category: string,
+  { period, account, from, to }: {
+    period: string;
+    account?: string;
+    from?: string;
+    to?: string;
+  },
+): string {
+  const params = new URLSearchParams({ category, type: "expense", period });
+  if (account) params.set("account", account);
+  if (period === "custom") {
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+  }
+  return `/transactions?${params}`;
 }

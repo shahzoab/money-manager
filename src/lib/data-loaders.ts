@@ -1,5 +1,6 @@
 import "server-only";
 
+import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { addDays } from "date-fns";
@@ -289,7 +290,7 @@ export const loadFilteredTransactions = cache(
         const where: Prisma.TransactionWhereInput = {
           userId,
           ...(type && { type }),
-          ...(categoryId && { categoryId }),
+          ...(categoryId && { categoryId: categoryId === UNCATEGORIZED ? null : categoryId }),
           ...buildDateFilter(
             fromIso ? new Date(fromIso) : undefined,
             toIso ? new Date(toIso) : undefined,

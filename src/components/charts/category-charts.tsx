@@ -1,10 +1,42 @@
 "use client";
 
-import { Balance } from "@/components/balance-visibility";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { percentChange } from "@/lib/reporting";
+import { Balance, useBalancesHidden } from "@/components/balance-visibility";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { formatAmount } from "@/lib/currency-format";
 
+function CategoryRow({
+  href,
+  name,
+  children,
+}: {
+  href?: string;
+  name: string;
+  children: React.ReactNode;
+}) {
+  if (!href) return <div>{children}</div>;
+
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      aria-label={`View ${name} transactions`}
+      className="group -mx-2 flex min-h-12 items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <div className="min-w-0 flex-1">{children}</div>
+      <ChevronRight
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground group-hover:text-accent"
+      />
+    </Link>
+  );
+}
+
 type CategoryBarItem = {
+  href?: string;
+  previous?: number | null;
   name: string;
   color: string;
   icon?: string;
@@ -13,24 +45,47 @@ type CategoryBarItem = {
 
 type CategoryBarChartProps = {
   data: CategoryBarItem[];
+  total?: number;
   currency?: string;
 };
 
-function CategoryBarList({ data }: CategoryBarChartProps) {
+function CategoryBarList({ data, total }: CategoryBarChartProps) {
+  const hidden = useBalancesHidden();
   const maxAmount = Math.max(...data.map((d) => d.amount), 1);
 
   return (
     <div className="space-y-3">
       {data.map((item) => {
-        const pct = Math.max(4, (item.amount / maxAmount) * 100);
+        const pct = (item.amount / (total || maxAmount)) * 100;
+        const change =
+          item.previous == null ? undefined : percentChange(item.amount, item.previous);
+        const delta = change == null ? change : Math.round(change * 10) / 10;
         return (
-          <div key={item.name} className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-sm">
+          <CategoryRow key={item.href ?? item.name} href={item.href} name={item.name}>
+            <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <EntityBadge icon={item.icon ?? "tag"} color={item.color} size="sm">
                 {item.name}
               </EntityBadge>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                <Balance>{formatAmount(item.amount)}</Balance>
+              {total !== undefined && !hidden && (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {pct.toFixed(1)}%
+                </span>
+              )}
+              <span className="ml-auto flex flex-wrap items-center justify-end gap-2 tabular-nums">
+                {!hidden && delta !== undefined && (
+                  <span
+                    className={`text-xs font-medium ${!delta ? "text-muted-foreground" : delta > 0 ? "text-destructive" : "text-accent-secondary"}`}
+                  >
+                    {delta === null
+                      ? "New"
+                      : `${delta > 0 ? "↑ " : delta < 0 ? "↓ " : ""}${Math.abs(delta)}%`}
+                  </span>
+                )}
+                <Balance>
+                  {formatAmount(item.amount, {
+                    fractionDigits: Number.isInteger(item.amount) ? 0 : 2,
+                  })}
+                </Balance>
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-elevated">
@@ -39,14 +94,14 @@ function CategoryBarList({ data }: CategoryBarChartProps) {
                 style={{ width: `${pct}%`, background: item.color }}
               />
             </div>
-          </div>
+          </CategoryRow>
         );
       })}
     </div>
   );
 }
 
-export function CategoryBarChart({ data, currency }: CategoryBarChartProps) {
+export function CategoryBarChart({ data, currency, total }: CategoryBarChartProps) {
   if (data.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
@@ -55,12 +110,13 @@ export function CategoryBarChart({ data, currency }: CategoryBarChartProps) {
     );
   }
 
-  return <CategoryBarList data={data} currency={currency} />;
+  return <CategoryBarList data={data} total={total} currency={currency} />;
 }
 
 type BudgetProgressProps = {
   categories: {
     id: string;
+    href: string;
     name: string;
     color: string;
     icon: string;
@@ -80,13 +136,16 @@ export function BudgetProgress({ categories }: BudgetProgressProps) {
         const pct = Math.min(100, (cat.amount / (cat.limit ?? 1)) * 100);
         const over = cat.amount > (cat.limit ?? 0);
         return (
-          <div key={cat.id}>
+          <CategoryRow key={cat.id} href={cat.href} name={cat.name}>
             <div className="mb-1.5 flex items-center justify-between text-sm">
               <EntityBadge icon={cat.icon} color={cat.color} size="sm">
                 {cat.name}
               </EntityBadge>
               <span className={over ? "text-destructive" : "text-muted-foreground"}>
-                <Balance>{cat.amount.toFixed(0)} / {cat.limit?.toFixed(0)}</Balance>
+                <Balance>
+                  {formatAmount(cat.amount, { fractionDigits: 0 })} /{" "}
+                  {formatAmount(cat.limit ?? 0, { fractionDigits: 0 })}
+                </Balance>
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-elevated">
@@ -95,7 +154,7 @@ export function BudgetProgress({ categories }: BudgetProgressProps) {
                 style={{ width: `${pct}%`, background: over ? undefined : cat.color }}
               />
             </div>
-          </div>
+          </CategoryRow>
         );
       })}
     </div>

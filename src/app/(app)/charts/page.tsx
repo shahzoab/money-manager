@@ -1,21 +1,19 @@
-import { Balance } from "@/components/balance-visibility";
+import { format } from "date-fns";
+import { ReportSummary } from "@/components/charts/report-summary";
 import { Suspense } from "react";
 import { getAccounts } from "@/actions/accounts";
 import { getChartData } from "@/actions/dashboard";
 import { getSettings } from "@/actions/recurring";
-import {
-  CategoryBarChart,
-  BudgetProgress
-} from "@/components/charts/category-charts";
+import { CategoryBarChart, BudgetProgress } from "@/components/charts/category-charts";
 import { ChartsFilters } from "@/components/charts/charts-filters";
 import { pageTitleClass, pageSubtitleClass } from "@/lib/form-field-styles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
-import { formatAmount } from "@/lib/currency-format";
+import { getReportCategoryHref, UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { parsePeriodParams } from "@/lib/periods";
 
 export default async function ChartsPage({
-  searchParams
+  searchParams,
 }: {
   searchParams: Promise<{ period?: string; from?: string; to?: string; account?: string }>;
 }) {
@@ -26,6 +24,7 @@ export default async function ChartsPage({
   const [accounts, chartData] = await Promise.all([
     getAccounts(),
     getChartData({
+      compare: true,
       period,
       accountId: params.account,
       customFrom: from,
@@ -33,14 +32,37 @@ export default async function ChartsPage({
     }),
   ]);
 
+  const { range, summary } = chartData;
+  const comparison =
+    range &&
+    (period === "month" || period === "prev_month"
+      ? format(range.from, "MMMM yyyy")
+      : period === "year" || period === "prev_year"
+        ? format(range.from, "yyyy")
+        : period === "day"
+          ? format(range.from, "MMM d, yyyy")
+          : `${format(range.from, "MMM d, yyyy")} – ${format(range.to, "MMM d, yyyy")}`);
   const filterAccounts = accounts
     .filter((a) => !a.isHidden)
     .map(({ id, name, currency, color, icon }) => ({ id, name, currency, color, icon }));
-  const categoryBarData = chartData.categoryChart.map((c) => ({
-    name: c.name,
-    color: c.color,
-    icon: c.icon,
-    amount: c.amount,
+  const annual = period === "year" || period === "prev_year";
+  const rows = [...chartData.categoryChart];
+  if (chartData.uncategorized > 0) {
+    rows.push({
+      id: UNCATEGORIZED,
+      name: "Uncategorized",
+      color: "#83918d",
+      icon: "tag",
+      amount: chartData.uncategorized,
+      previous: chartData.previousUncategorized,
+      limit: null,
+    });
+    rows.sort((a, b) => b.amount - a.amount);
+  }
+  const categories = rows.map((category) => ({
+    ...category,
+    limit: annual && category.limit ? category.limit * 12 : category.limit,
+    href: getReportCategoryHref(category.id, { ...params, period }),
   }));
 
   return (
@@ -49,7 +71,8 @@ export default async function ChartsPage({
         <div>
           <h1 className={pageTitleClass}>Reports</h1>
           <p className={pageSubtitleClass}>
-            Analyze your spending patterns
+            {chartData.baseCurrency}
+            {comparison ? ` · Compared with ${comparison}` : period === "all" ? " · All time" : ""}
           </p>
         </div>
         <Suspense
@@ -65,43 +88,20 @@ export default async function ChartsPage({
         </Suspense>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <Card className="min-w-0 border-border/60 bg-surface">
-          <CardContent className="p-5">
-            <p className="text-xs uppercase text-muted-foreground">Income</p>
-            <p className="truncate text-xl font-semibold tabular-nums text-accent-secondary">
-              <Balance>{formatAmount(chartData.totalIncome)}</Balance>
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0 border-border/60 bg-surface">
-          <CardContent className="p-5">
-            <p className="text-xs uppercase text-muted-foreground">Expenses</p>
-            <p className="truncate text-xl font-semibold tabular-nums">
-              <Balance>{formatAmount(chartData.totalExpense)}</Balance>
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0 border-border/60 bg-surface sm:col-span-2 lg:col-span-1">
-          <CardContent className="p-5">
-            <p className="text-xs uppercase text-muted-foreground">Net</p>
-            <p
-              className={`truncate text-xl font-semibold tabular-nums ${chartData.net >= 0 ? "text-accent-secondary" : "text-destructive"}`}
-            >
-              <Balance>{formatAmount(chartData.net)}</Balance>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ReportSummary summary={summary} previous={chartData.previous} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="border-border/60 bg-surface">
           <CardHeader>
-            <CardTitle>Spending by Category</CardTitle>
+            <CardTitle>Spending by category</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Share of expenses{comparison && " · Change vs prior period"}
+            </p>
           </CardHeader>
           <CardContent>
             <CategoryBarChart
-              data={categoryBarData}
+              data={categories}
+              total={summary.expenses}
               currency={chartData.baseCurrency}
             />
           </CardContent>
@@ -109,28 +109,33 @@ export default async function ChartsPage({
 
         <Card className="border-border/60 bg-surface">
           <CardHeader>
-            <CardTitle>Cash Flow Trend</CardTitle>
+            <CardTitle>Cash flow</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {chartData.daily ? "Daily" : "Monthly"} income and expenses
+            </p>
           </CardHeader>
           <CardContent>
-            <TrendChart
-              data={chartData.trendData}
-              currency={chartData.baseCurrency}
-            />
+            <TrendChart data={chartData.trendData} currency={chartData.baseCurrency} />
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-border/60 bg-surface">
-        <CardHeader>
-          <CardTitle>Budget Limits</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BudgetProgress
-            categories={chartData.categoryChart}
-            currency={chartData.baseCurrency}
-          />
-        </CardContent>
-      </Card>
+      {categories.some((category) => category.limit) && (
+        <Card className="border-border/60 bg-surface">
+          <CardHeader>
+            <CardTitle>Budget limits</CardTitle>
+            {annual && <p className="text-xs text-muted-foreground">Monthly limits × 12</p>}
+            {!annual && period !== "month" && period !== "prev_month" && (
+              <p className="text-xs text-muted-foreground">
+                Selected spending against one month’s limits
+              </p>
+            )}
+          </CardHeader>
+          <CardContent>
+            <BudgetProgress categories={categories} currency={chartData.baseCurrency} />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

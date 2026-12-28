@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   getAddTransactionHref,
   getDuplicateTransactionHref,
+  getReportCategoryHref,
   getTransactionHref,
   getTransactionsReturnHref,
 } from "../src/lib/transaction-navigation";
@@ -53,4 +54,28 @@ test("duplicate encodes the source separately from the original list filters", (
   assert.equal(url.pathname, "/transactions/new");
   assert.deepEqual(Object.fromEntries(url.searchParams), { duplicate: "a&b", returnTo: list });
   assert.equal(getDuplicateTransactionHref("123", "//example.com"), "/transactions/new?duplicate=123");
+});
+
+test("report links keep the account and custom dates through transaction details", () => {
+  const filters = { account: "cash & bank", period: "custom", from: "2026-11-01", to: "2026-11-15" };
+  const href = getReportCategoryHref("food+drink", filters);
+  const url = new URL(href, "https://example.com");
+  assert.equal(url.pathname, "/transactions");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    ...filters, category: "food+drink", type: "expense",
+  });
+  const detail = new URL(getTransactionHref("id", href), url);
+  assert.equal(detail.searchParams.get("returnTo"), href);
+});
+
+test("all-time reports omit stale custom dates and leave all accounts selected", () => {
+  const href = getReportCategoryHref("food", { period: "all", from: "2026-11-01" });
+  assert.equal(href, "/transactions?category=food&type=expense&period=all");
+});
+
+test("uncategorized drill-down never prefills a synthetic category ID", () => {
+  const url = new URL(getReportCategoryHref("uncategorized", { period: "month" }), "https://example.com");
+  const add = new URL(getAddTransactionHref(url.pathname, url.searchParams), url);
+  assert.equal(add.searchParams.has("category"), false);
+  assert.equal(add.searchParams.get("returnTo"), url.pathname + url.search);
 });

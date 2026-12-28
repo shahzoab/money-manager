@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import type { TransactionType } from "@/generated/prisma/enums";
 import type { TransactionFormSubmitData } from "@/components/transactions/transaction-form";
 import {
@@ -176,14 +177,33 @@ export async function getPendingTransactions(sessionUserId?: string): Promise<Of
   );
 }
 
-export async function getPendingTransactionRows(): Promise<PendingTransactionRow[]> {
+export type PendingFilters = {
+  categoryId?: string;
+  accountId?: string;
+  type?: TransactionType;
+  from?: Date;
+  to?: Date;
+  search?: string;
+};
+
+export async function getPendingTransactionRows(filters: PendingFilters = {}): Promise<PendingTransactionRow[]> {
   const [pending, accounts, categories] = await Promise.all([
     getPendingTransactions(),
     getCachedAccounts(),
     getCachedCategories(),
   ]);
 
-  return pending.map((tx) => {
+  const { categoryId, accountId, type, from, to, search } = filters;
+  const matches = pending.filter((tx) => {
+    if (categoryId && (tx.categoryId ?? UNCATEGORIZED) !== categoryId) return false;
+    if (accountId && tx.fromAccountId !== accountId && tx.toAccountId !== accountId) return false;
+    if (type && tx.type !== type) return false;
+    if (search && !tx.comment?.toLowerCase().includes(search.toLowerCase())) return false;
+    const date = new Date(tx.date);
+    return (!from || date >= from) && (!to || date <= to);
+  });
+
+  return matches.map((tx) => {
     const category = categories.find((c) => c.id === tx.categoryId);
     const fromAccount = accounts.find((a) => a.id === tx.fromAccountId);
     const toAccount = accounts.find((a) => a.id === tx.toAccountId);

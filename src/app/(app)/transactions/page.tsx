@@ -1,3 +1,4 @@
+import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { getAccounts } from "@/actions/accounts";
 import { getCategories } from "@/actions/categories";
 import { getSettings } from "@/actions/recurring";
@@ -47,16 +48,20 @@ export default async function TransactionsPage({
   const pageSize = parsePageSize(params.perPage);
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
+  const filters = {
+    search: params.search,
+    accountId: params.account,
+    categoryId: params.category,
+    type,
+    from,
+    to,
+  };
+
   const [accounts, categories, { transactions, total, baseCurrency, summary }] = await Promise.all([
     getAccounts(),
     getCategories(),
     getTransactions({
-      search: params.search,
-      accountId: params.account,
-      categoryId: params.category,
-      type,
-      from,
-      to,
+      ...filters,
       sortBy: params.sort === "amount" ? "amount" : "date",
       sortOrder: "desc",
       limit: pageSize,
@@ -77,7 +82,9 @@ export default async function TransactionsPage({
 
       <TransactionFilters
         accounts={visibleAccounts}
-        categories={categories}
+        categories={[...categories, {
+          id: UNCATEGORIZED, name: "Uncategorized", type: "EXPENSE", color: "#83918d", icon: "tag",
+        }]}
         period={period}
       />
 
@@ -97,6 +104,7 @@ export default async function TransactionsPage({
         <CardContent className="p-0 pb-2">
           <TransactionListWithOffline
             key={`${period}-${params.from ?? ""}-${params.to ?? ""}-${params.account ?? "all"}-${params.type ?? "all"}-${params.category ?? "all"}-${params.search ?? ""}-${params.sort ?? "date"}-${page}-${pageSize}`}
+            filters={filters}
             transactions={transactions}
             currency={baseCurrency}
             showYear={period === "year" || period === "prev_year" || period === "all"}

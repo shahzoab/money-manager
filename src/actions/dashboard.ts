@@ -64,6 +64,7 @@ export async function getDashboardData(options?: {
 
 export async function getChartData(options?: {
   compare?: boolean;
+  includeTrend?: boolean;
   period?: Period;
   accountId?: string;
   customFrom?: Date;
@@ -114,7 +115,9 @@ export async function getChartData(options?: {
     uncategorized: byCategory.get(null) ?? 0,
     previousUncategorized: previous ? previous.byCategory.get(null) ?? 0 : null,
     categoryChart,
-    ...cashFlow(transactions, { from, to }),
+    ...(options?.includeTrend === false
+      ? { daily: false, trendData: [] }
+      : cashFlow(transactions, { from, to })),
     baseCurrency: settings?.defaultCurrency ?? "USD",
   };
 }

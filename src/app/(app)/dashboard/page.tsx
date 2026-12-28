@@ -7,7 +7,7 @@ import { TransactionSummaryCards } from "@/components/transactions/transaction-s
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendChart } from "@/components/dashboard/trend-chart";
+import { getReportCategoryHref } from "@/lib/transaction-navigation";
 import { pageTitleClass } from "@/lib/form-field-styles";
 import { PeriodSelector } from "@/components/dashboard/period-selector";
 import { AccountFilter } from "@/components/dashboard/account-filter";
@@ -34,7 +34,7 @@ export default async function DashboardPage({
   };
   const [data, chartData] = await Promise.all([
     getDashboardData(dataOptions),
-    getChartData(dataOptions),
+    getChartData({ ...dataOptions, includeTrend: false }),
   ]);
 
   const transactionsQuery = new URLSearchParams();
@@ -45,6 +45,7 @@ export default async function DashboardPage({
   const transactionsHref = `/transactions?${transactionsQuery.toString()}`;
   const chartsHref = `/charts?${transactionsQuery.toString()}`;
   const categoryBarData = chartData.categoryChart.slice(0, 5).map((c) => ({
+    href: getReportCategoryHref(c.id, { ...params, period }),
     name: c.name,
     color: c.color,
     icon: c.icon,
@@ -70,53 +71,28 @@ export default async function DashboardPage({
         net={data.net}
       />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card className="min-w-0">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Cash flow</CardTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1 text-muted-foreground"
-              asChild
-            >
-              <Link href={chartsHref}>
-                Details
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <TrendChart
-              data={chartData.trendData}
-              currency={chartData.baseCurrency}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Top spending categories</CardTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1 text-muted-foreground"
-              asChild
-            >
-              <Link href={chartsHref}>
-                Reports
-                <BarChart3 className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <CategoryBarChart
-              data={categoryBarData}
-              currency={chartData.baseCurrency}
-            />
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle>Top spending categories</CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1 text-muted-foreground"
+            asChild
+          >
+            <Link href={chartsHref}>
+              Reports
+              <BarChart3 className="h-4 w-4" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <CategoryBarChart
+            data={categoryBarData}
+            currency={chartData.baseCurrency}
+          />
+        </CardContent>
+      </Card>
 
       <Card className="min-w-0">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">

@@ -120,7 +120,7 @@ export function AppShell({
   }, [pathname, router, addTransactionHref]);
 
   return (
-    <div className="flex min-h-screen min-w-0 overflow-x-clip bg-background">
+    <div className="flex min-h-dvh min-w-0 overflow-x-clip bg-background">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto bg-[#103d33] text-white lg:flex dark:bg-[#0b211c]">
         <div className="flex h-20 shrink-0 items-center px-6">
           <Link href="/dashboard" className="text-lg font-bold tracking-tight">
@@ -140,7 +140,7 @@ export function AppShell({
         <SheetContent
           side="left"
           aria-describedby={undefined}
-          className="w-72 overflow-y-auto p-0"
+          className="w-72 overflow-y-auto px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
           showClose={false}
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
@@ -168,7 +168,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-2 border-b bg-surface px-3 lg:min-h-20 lg:px-8">
+        <header className="sticky top-0 z-40 flex min-h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b bg-surface px-3 pt-[env(safe-area-inset-top)] lg:min-h-20 lg:px-8">
           <div className="flex items-center gap-2 lg:hidden">
             <Button
               variant="ghost"
@@ -193,19 +193,24 @@ export function AppShell({
             <ThemeToggle />
             {!isForm && (
               <Button
-                className="gap-1 rounded-xl max-lg:min-h-10 max-lg:px-3 max-lg:text-sm"
+                className="hidden gap-1 rounded-xl lg:inline-flex"
                 asChild
               >
                 <Link href={addTransactionHref}>
                   <Plus className="size-4" />
-                  Add<span className="max-lg:sr-only"> transaction</span>
+                  Add transaction
                 </Link>
               </Button>
             )}
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 pb-8 lg:p-8">
+        <main
+          className={cn(
+            "min-w-0 flex-1 p-4 pb-8 lg:p-8",
+            !isForm && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]",
+          )}
+        >
           {!isForm && (
             <div className="mb-4 empty:hidden lg:hidden">
               <PwaInstallPrompt />
@@ -213,6 +218,18 @@ export function AppShell({
           )}
           <div className="mx-auto max-w-[1500px]">{children}</div>
         </main>
+
+        {!isForm && (
+          <Button
+            asChild
+            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-30 h-14 -translate-x-1/2 rounded-full px-8 shadow-lg lg:hidden"
+          >
+            <Link href={addTransactionHref} aria-label="Add transaction">
+              <Plus className="size-5" />
+              Add
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   );

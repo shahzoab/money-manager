@@ -450,7 +450,7 @@ export function TransactionForm({
         </TabsList>
       </Tabs>
 
-      <form id="transaction-form" onSubmit={handleSubmit} className="mt-6 space-y-6 pb-28 lg:pb-0">
+      <form id="transaction-form" onSubmit={handleSubmit} className="mt-6 space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
         {type === TransactionType.TRANSFER && (
           <FormSection title="Account">
             <div className={formFieldGroupClass}>
@@ -718,7 +718,7 @@ export function TransactionForm({
         </div>
       </form>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-4 backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-lg gap-2">
           {cancelHref ? (
             <Button type="button" variant="outline" className="flex-1" asChild>

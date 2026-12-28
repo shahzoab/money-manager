@@ -93,7 +93,7 @@ export function LoginForm({
 
   return (
     <main className="grid min-h-dvh bg-surface lg:grid-cols-2">
-      <div className="flex flex-col px-6 py-6 sm:px-12 sm:py-10">
+      <div className="flex flex-col px-6 py-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-12 sm:py-10">
         <header className="flex items-center justify-between">
           <Brand />
           <ThemeToggle />

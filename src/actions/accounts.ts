@@ -5,7 +5,7 @@ import { z } from "zod";
 import { TransactionType } from "@/generated/prisma/client";
 import { requireSession } from "@/lib/auth-server";
 import { activeWalletAccountWhere } from "@/lib/accounts";
-import { getAccountBalance } from "@/lib/balance";
+import { getAccountBalance, getUserAccountBalances } from "@/lib/balance";
 import { db } from "@/lib/db";
 import { loadUserAccounts } from "@/lib/data-loaders";
 import { createTransaction } from "@/actions/transactions";
@@ -36,6 +36,14 @@ const accountOrderBy = [{ sortOrder: "asc" as const }, { name: "asc" as const }]
 export async function getAccounts() {
   const session = await requireSession();
   return loadUserAccounts(session.user.id);
+}
+
+export async function getTransactionAccounts() {
+  const session = await requireSession();
+  const accounts = await getUserAccountBalances(session.user.id);
+  return accounts.map(({ id, name, icon, color, currency, balance, isDefault, isHidden }) => ({
+    id, name, icon, color, currency, balance, isDefault, isHidden,
+  }));
 }
 
 async function nextAccountSortOrder(userId: string): Promise<number> {

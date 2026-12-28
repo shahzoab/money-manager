@@ -40,6 +40,7 @@ export function TransactionCategoryFilter({
       { value: "all", label: "All categories" },
       ...filteredCategories.map((c) => ({
         value: c.id,
+        mobileTriggerLabel: c.name,
         label: (
           <EntityBadge icon={c.icon} color={c.color} size="field">
             {c.name}
@@ -68,7 +69,8 @@ export function TransactionCategoryFilter({
     const params = new URLSearchParams(searchParams.toString());
     if (value === "all") params.delete("category");
     else params.set("category", value);
-    router.push(`?${params.toString()}`);
+    params.delete("page");
+    router.push(`?${params.toString()}`, { scroll: false });
   }
 
   return (

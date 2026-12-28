@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth-server";
 import { AddTransactionForm } from "@/components/transactions/add-transaction-form";
 import { TransactionPageHeader } from "@/components/transactions/transaction-page-header";
 import { TransactionPageShell } from "@/components/transactions/transaction-page-shell";
@@ -8,6 +9,7 @@ export default async function NewTransactionPage({
 }: {
   searchParams: Promise<{ returnTo?: string | string[] }>;
 }) {
+  const { user } = await requireSession();
   const returnTo = getTransactionsReturnHref((await searchParams).returnTo);
   return (
     <TransactionPageShell>
@@ -17,7 +19,7 @@ export default async function NewTransactionPage({
         backLabel="Transactions"
         backHref={returnTo}
       />
-      <AddTransactionForm />
+      <AddTransactionForm userId={user.id} />
     </TransactionPageShell>
   );
 }

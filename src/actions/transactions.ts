@@ -188,7 +188,7 @@ export async function createTransactionsBatch(
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
   revalidatePath("/charts");
-  return transactions;
+  return transactions.map(serializeTransaction);
 }
 
 export async function updateTransaction(

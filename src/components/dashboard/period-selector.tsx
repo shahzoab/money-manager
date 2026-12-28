@@ -23,7 +23,8 @@ export function PeriodSelector({ period }: { period: string }) {
   const to = searchParams.get("to") ?? "";
 
   function pushParams(params: URLSearchParams) {
-    router.push(`?${params.toString()}`);
+    params.delete("page");
+    router.push(`?${params.toString()}`, { scroll: false });
   }
 
   function onChange(value: string) {

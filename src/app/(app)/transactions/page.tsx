@@ -67,11 +67,11 @@ export default async function TransactionsPage({
   const visibleAccounts = accounts.filter((a) => !a.isHidden);
 
   return (
-    <div className="min-w-0 max-w-full space-y-6">
-      <div>
+    <div className="min-w-0 max-w-full space-y-4 lg:space-y-6">
+      <div className="flex items-center gap-2 lg:block">
         <h1 className={pageTitleClass}>Transactions</h1>
-        <p className={pageSubtitleClass}>
-          {total} transaction{total !== 1 ? "s" : ""}
+        <p className={`${pageSubtitleClass} max-lg:rounded-full max-lg:border max-lg:bg-surface max-lg:px-2.5 max-lg:text-xs max-lg:leading-6`}>
+          {total}<span className="max-lg:sr-only"> transaction{total !== 1 ? "s" : ""}</span>
         </p>
       </div>
 
@@ -91,7 +91,7 @@ export default async function TransactionsPage({
       <OfflineQueuePanel />
 
       <Card className="border-border/60 bg-surface">
-        <CardHeader>
+        <CardHeader className="max-lg:sr-only">
           <CardTitle>All Transactions</CardTitle>
         </CardHeader>
         <CardContent className="p-0 pb-2">

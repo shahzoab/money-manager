@@ -19,7 +19,7 @@ function parseTypeParam(value: string | null): TransactionType | undefined {
   return map[value.toLowerCase()];
 }
 
-function AddTransactionFormInner({ offline }: { offline: boolean }) {
+function AddTransactionFormInner({ offline, userId }: { offline: boolean; userId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -33,6 +33,7 @@ function AddTransactionFormInner({ offline }: { offline: boolean }) {
   return (
     <TransactionForm
       mode="create"
+      favoriteUserId={userId}
       submitLabel="Save Transaction"
       pending={pending}
       autoFocusAmount
@@ -69,7 +70,7 @@ function AddTransactionFormInner({ offline }: { offline: boolean }) {
   );
 }
 
-export function AddTransactionForm({ offline = false }: { offline?: boolean }) {
+export function AddTransactionForm({ offline = false, userId }: { offline?: boolean; userId: string }) {
   return (
     <Suspense
       fallback={
@@ -84,7 +85,7 @@ export function AddTransactionForm({ offline = false }: { offline?: boolean }) {
         </div>
       }
     >
-      <AddTransactionFormInner offline={offline} />
+      <AddTransactionFormInner offline={offline} userId={userId} />
     </Suspense>
   );
 }

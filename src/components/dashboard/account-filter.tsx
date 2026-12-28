@@ -28,6 +28,7 @@ export function AccountFilter({
       { value: "all", label: "All accounts" },
       ...accounts.map((a) => ({
         value: a.id,
+        mobileTriggerLabel: a.name,
         label: (
           <EntityBadge icon={a.icon} color={a.color} size="field" fallback="wallet">
             {a.name}
@@ -45,7 +46,8 @@ export function AccountFilter({
     } else {
       params.set("account", value);
     }
-    router.push(`?${params.toString()}`);
+    params.delete("page");
+    router.push(`?${params.toString()}`, { scroll: false });
   }
 
   return (

@@ -60,7 +60,7 @@ export default function OfflinePage() {
             Offline · Last updated {lastSync.toLocaleString()}
           </p>
         </header>
-        {adding ? <AddTransactionForm offline /> : (
+        {adding ? <AddTransactionForm offline userId={snapshot.userId} /> : (
           <>
             <Button className="w-full" onClick={() => window.location.assign("/transactions/new")}>
               Add Transaction
@@ -71,7 +71,7 @@ export default function OfflinePage() {
               {accounts.map((account) => (
                 <div key={account.id} className="flex justify-between gap-4">
                   <span>{account.name}</span>
-                  <span>{formatMoney(account.startingBalance, account.currency)}</span>
+                  <span>{formatMoney(account.balance, account.currency)}</span>
                 </div>
               ))}
             </section>

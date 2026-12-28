@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 export type PickerOption = {
   value: string;
   label: React.ReactNode;
+  mobileTriggerLabel?: string;
 };
 
 type PickerFieldProps = {
@@ -155,7 +156,7 @@ export function PickerField({
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const selectedOption = options.find((option) => option.value === value);
-  const selectedLabel = selectedOption?.label ?? null;
+  const selectedLabel = selectedOption?.mobileTriggerLabel ?? selectedOption?.label ?? null;
 
   if (isMobile) {
     return (

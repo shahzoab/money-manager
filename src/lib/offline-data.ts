@@ -13,7 +13,7 @@ export type CachedAccount = {
   userId: string;
   name: string;
   currency: string;
-  startingBalance: number;
+  balance: number;
   color: string;
   icon: string;
   isHidden: boolean;
@@ -65,7 +65,7 @@ function mapAccount(account: OfflineAccount): CachedAccount {
     userId: account.userId,
     name: account.name,
     currency: account.currency,
-    startingBalance: account.balance,
+    balance: account.balance,
     color: account.color,
     icon: account.icon,
     isHidden: account.isHidden ?? false,
@@ -247,6 +247,7 @@ export async function getOfflineSnapshot() {
 
     const recent = await db.transactions.bulkGet(JSON.parse(recentIds.value));
     return {
+      userId,
       pinHash: pin.value,
       lastSync: new Date(lastSync.value),
       accounts: await getCachedAccounts(),

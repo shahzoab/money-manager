@@ -11,16 +11,18 @@ import { Label } from "@/components/ui/label";
 import { PickerField } from "@/components/ui/picker-field";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getCommentSuggestions, previewTransferConversion } from "@/actions/transactions";
-import { getAccounts } from "@/actions/accounts";
+import { getTransactionAccounts } from "@/actions/accounts";
 import { getCategories } from "@/actions/categories";
 import {
   getCachedAccounts,
   getCachedCategories,
   getCachedCommentSuggestions,
 } from "@/lib/offline-data";
+import { ExpenseFavorites } from "@/components/transactions/expense-favorites";
 import { AmountCalculator } from "@/components/transactions/amount-calculator";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { transactionTypeStyles } from "@/lib/transaction-type-styles";
+import { formatAmount } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -54,6 +56,7 @@ type TransactionFormProps = {
   submitLabel: string;
   pending: boolean;
   autoFocusAmount?: boolean;
+  favoriteUserId?: string;
   cancelHref?: string;
   onSubmit: (data: TransactionFormSubmitData) => void;
 };
@@ -69,6 +72,9 @@ const emptyValues: TransactionFormValues = {
   comment: "",
   photoUrl: "",
 };
+
+const accountTriggerClass =
+  "gap-2 py-2 text-left lg:h-auto [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1 [&>svg]:shrink-0";
 
 const formFieldGroupClass = "space-y-2.5";
 
@@ -95,6 +101,7 @@ export function TransactionForm({
   submitLabel,
   pending,
   autoFocusAmount,
+  favoriteUserId,
   cancelHref,
   onSubmit,
 }: TransactionFormProps) {
@@ -130,9 +137,10 @@ export function TransactionForm({
   const [toAccountId, setToAccountId] = useState(
     initialValues?.toAccountId ?? emptyValues.toAccountId,
   );
-  type FormAccount = Awaited<ReturnType<typeof getAccounts>>[number];
+  type FormAccount = Awaited<ReturnType<typeof getTransactionAccounts>>[number];
   type FormCategory = Awaited<ReturnType<typeof getCategories>>[number];
   const [accounts, setAccounts] = useState<FormAccount[]>([]);
+  const [cachedBalances, setCachedBalances] = useState(false);
   const [categories, setCategories] = useState<FormCategory[]>([]);
   const [photoUrl, setPhotoUrl] = useState(initialValues?.photoUrl ?? emptyValues.photoUrl);
 
@@ -146,23 +154,26 @@ export function TransactionForm({
 
   useEffect(() => {
     async function loadFormData() {
-      let accs = await getCachedAccounts();
+      let accs: FormAccount[] = await getCachedAccounts();
+      let cached = true;
       let cats = await getCachedCategories();
 
       if (navigator.onLine) {
         try {
           const [serverAccs, serverCats] = await Promise.all([
-            getAccounts(),
+            getTransactionAccounts(),
             getCategories(),
           ]);
           accs = serverAccs;
+          cached = false;
           cats = serverCats;
         } catch {
           // Keep cached fallback when server actions fail.
         }
       }
 
-      setAccounts(accs as FormAccount[]);
+      setAccounts(accs);
+      setCachedBalances(cached);
       setCategories(cats as FormCategory[]);
       if (mode === "create") {
         const defaultAcc = accs.find((a) => a.isDefault) ?? accs[0];
@@ -229,9 +240,19 @@ export function TransactionForm({
   const accountOptions = accounts.map((a) => ({
     value: a.id,
     label: (
-      <EntityBadge icon={a.icon} color={a.color} size="field" fallback="wallet">
-        {a.name} ({a.currency})
-      </EntityBadge>
+      <span className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm lg:min-w-72 lg:in-[[role=option]]:w-[calc(var(--radix-select-trigger-width)-3.25rem)]">
+        <EntityBadge icon={a.icon} color={a.color} fallback="wallet" className="shrink [&>span]:whitespace-normal [&>span]:text-left [&>span]:[overflow-wrap:anywhere]">
+          {a.name}
+        </EntityBadge>
+        <span className="ml-auto flex max-w-full flex-col items-end text-right whitespace-normal [overflow-wrap:anywhere]">
+          <span className="text-xs text-muted-foreground">
+            {cachedBalances ? "Last synced" : "Balance"}
+          </span>
+          <span className={cn("font-semibold tabular-nums", a.balance < 0 && "text-destructive")}>
+            {a.currency} {formatAmount(a.balance)}
+          </span>
+        </span>
+      </span>
     ),
   }));
 
@@ -450,7 +471,30 @@ export function TransactionForm({
         </TabsList>
       </Tabs>
 
-      <form id="transaction-form" onSubmit={handleSubmit} className="mt-6 space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {mode === "create" && favoriteUserId && type === TransactionType.EXPENSE && (
+        <ExpenseFavorites
+          userId={favoriteUserId}
+          accounts={accounts}
+          categories={filteredCategories}
+          draft={{
+            amount,
+            comment,
+            accountId: fromAccountId,
+            currency: fromAccount?.currency ?? "",
+            categoryId: validCategoryId,
+          }}
+          onApply={(favorite) => {
+            setFromAccountId(favorite.accountId);
+            setCategoryId(favorite.categoryId);
+            setComment(favorite.comment);
+            setAmount(favorite.amount);
+            setLastEditedAmountField("from");
+            if (!favorite.amount) amountInputRef.current?.focus();
+          }}
+        />
+      )}
+
+      <form id="transaction-form" onSubmit={handleSubmit} className="mt-4 space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
         {type === TransactionType.TRANSFER && (
           <FormSection title="Account">
             <div className={formFieldGroupClass}>
@@ -459,6 +503,7 @@ export function TransactionForm({
                 value={fromAccountId}
                 onValueChange={selectFromAccount}
                 options={accountOptions}
+                triggerClassName={accountTriggerClass}
                 placeholder="Select account"
                 title="Select account"
                 emptyMessage="No accounts yet — add one in Settings"
@@ -470,6 +515,7 @@ export function TransactionForm({
                 value={toAccountId}
                 onValueChange={selectToAccount}
                 options={accountOptions}
+                triggerClassName={accountTriggerClass}
                 placeholder="Select account"
                 title="Select destination"
                 emptyMessage="No accounts yet — add one in Settings"
@@ -480,7 +526,7 @@ export function TransactionForm({
 
         <div
           className={cn(
-            "rounded-2xl border border-border/60 bg-surface-elevated/50 px-4 py-6 text-center ring-1 ring-inset",
+            "rounded-2xl border border-border/60 bg-surface-elevated/50 px-4 py-4 text-center ring-1 ring-inset",
             typeStyles.ring,
           )}
         >
@@ -575,7 +621,7 @@ export function TransactionForm({
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0.00"
                   className={cn(
-                    "h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-4xl font-bold tabular-nums shadow-none focus-visible:ring-0 sm:text-5xl",
+                    "h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-4xl font-bold tabular-nums shadow-none focus-visible:ring-0 sm:text-5xl lg:h-auto lg:text-5xl",
                     typeStyles.amount,
                   )}
                   required
@@ -643,6 +689,7 @@ export function TransactionForm({
                   value={fromAccountId}
                   onValueChange={selectFromAccount}
                   options={accountOptions}
+                  triggerClassName={accountTriggerClass}
                   placeholder="Select account"
                   title="Select account"
                   emptyMessage="No accounts yet — add one in Settings"
@@ -657,6 +704,7 @@ export function TransactionForm({
                   value={toAccountId}
                   onValueChange={selectToAccount}
                   options={accountOptions}
+                  triggerClassName={accountTriggerClass}
                   placeholder="Select account"
                   title="Select account"
                   emptyMessage="No accounts yet — add one in Settings"

@@ -69,6 +69,11 @@ export default async function DashboardPage({
         expenses={data.expenses}
         transfers={data.transfers}
         net={data.net}
+        links={{
+          income: `${transactionsHref}&type=income`,
+          expense: `${transactionsHref}&type=expense`,
+          transfer: `${transactionsHref}&type=transfer`,
+        }}
       />
 
       <Card className="min-w-0">

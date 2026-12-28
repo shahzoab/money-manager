@@ -216,6 +216,16 @@ export function TransactionForm({
     ),
   }));
 
+  // The native select can emit an empty value as cached options mount.
+  // Account pickers have no empty option, so keep the initial selection.
+  function selectFromAccount(id: string) {
+    if (id) setFromAccountId(id);
+  }
+
+  function selectToAccount(id: string) {
+    if (id) setToAccountId(id);
+  }
+
   const accountOptions = accounts.map((a) => ({
     value: a.id,
     label: (
@@ -249,7 +259,7 @@ export function TransactionForm({
       };
     }
 
-    if (lastEditedAmountField !== "from") return;
+    if (!navigator.onLine || lastEditedAmountField !== "from") return;
 
     const numAmount = parseFloat(amount);
     if (!numAmount || numAmount <= 0) {
@@ -447,7 +457,7 @@ export function TransactionForm({
               <Label>From Account</Label>
               <PickerField
                 value={fromAccountId}
-                onValueChange={setFromAccountId}
+                onValueChange={selectFromAccount}
                 options={accountOptions}
                 placeholder="Select account"
                 title="Select account"
@@ -458,7 +468,7 @@ export function TransactionForm({
               <Label>To Account</Label>
               <PickerField
                 value={toAccountId}
-                onValueChange={setToAccountId}
+                onValueChange={selectToAccount}
                 options={accountOptions}
                 placeholder="Select account"
                 title="Select destination"
@@ -631,7 +641,7 @@ export function TransactionForm({
                 <Label>From Account</Label>
                 <PickerField
                   value={fromAccountId}
-                  onValueChange={setFromAccountId}
+                  onValueChange={selectFromAccount}
                   options={accountOptions}
                   placeholder="Select account"
                   title="Select account"
@@ -645,7 +655,7 @@ export function TransactionForm({
                 <Label>Account</Label>
                 <PickerField
                   value={toAccountId}
-                  onValueChange={setToAccountId}
+                  onValueChange={selectToAccount}
                   options={accountOptions}
                   placeholder="Select account"
                   title="Select account"

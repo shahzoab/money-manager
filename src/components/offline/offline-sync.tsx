@@ -5,6 +5,8 @@ import { offlineDb } from "@/lib/offline-db";
 
 type OfflineSyncProps = {
   userId: string;
+  expiresAt: number;
+  pinHash: string | null;
   accounts: Array<{
     id: string;
     name: string;
@@ -39,6 +41,8 @@ type OfflineSyncProps = {
 
 export function OfflineSync({
   userId,
+  expiresAt,
+  pinHash,
   accounts,
   categories,
   comments,
@@ -51,7 +55,12 @@ export function OfflineSync({
 
     async function syncCache() {
       await db.syncMeta.put({ key: "userId", value: userId });
-      await db.syncMeta.put({ key: "lastSync", value: new Date().toISOString() });
+      await db.syncMeta.bulkPut([
+        { key: "lastSync", value: new Date().toISOString() },
+        { key: "expiresAt", value: String(expiresAt) },
+        { key: "pinHash", value: pinHash ?? "" },
+        { key: "recentIds", value: JSON.stringify(transactions.map((tx) => tx.id)) },
+      ]);
 
       const cachedAccountIds = new Set(accounts.map((a) => a.id));
       for (const account of accounts) {
@@ -124,8 +133,11 @@ export function OfflineSync({
       }
     }
 
-    syncCache().catch(() => {});
-  }, [userId, accounts, categories, comments, transactions]);
+    // Publish the session and its snapshot together, even if the tab closes mid-sync.
+    db.transaction("rw", db.tables, syncCache).catch(() => {
+      console.warn("Could not update offline data");
+    });
+  }, [userId, expiresAt, pinHash, accounts, categories, comments, transactions]);
 
   return null;
 }

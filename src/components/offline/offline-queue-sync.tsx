@@ -22,14 +22,14 @@ function dispatchSyncStatus(status: OfflineSyncStatus) {
   }
 }
 
-export function OfflineQueueSync() {
+export function OfflineQueueSync({ userId }: { userId: string }) {
   const router = useRouter();
   const flushingRef = useRef(false);
 
   const flushQueue = useCallback(async () => {
     if (!navigator.onLine || flushingRef.current) return;
 
-    const pending = await getPendingTransactions();
+    const pending = await getPendingTransactions(userId);
     if (pending.length === 0) {
       dispatchSyncStatus(navigator.onLine ? "synced" : "offline");
       return;
@@ -55,7 +55,7 @@ export function OfflineQueueSync() {
     flushingRef.current = false;
     dispatchSyncStatus(hadError ? "error" : navigator.onLine ? "synced" : "offline");
     router.refresh();
-  }, [router]);
+  }, [router, userId]);
 
   useEffect(() => {
     const handleOnline = () => {

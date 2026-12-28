@@ -19,7 +19,7 @@ function parseTypeParam(value: string | null): TransactionType | undefined {
   return map[value.toLowerCase()];
 }
 
-function AddTransactionFormInner() {
+function AddTransactionFormInner({ offline }: { offline: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -45,11 +45,11 @@ function AddTransactionFormInner() {
       }}
       onSubmit={(data) => {
         startTransition(async () => {
-          if (!navigator.onLine) {
+          if (offline || !navigator.onLine) {
             try {
               await queuePendingTransaction(data);
               toast.success("Saved offline — will sync when connected");
-              router.push(returnTo);
+              window.location.assign(returnTo);
             } catch {
               toast.error("Failed to save transaction offline");
             }
@@ -69,7 +69,7 @@ function AddTransactionFormInner() {
   );
 }
 
-export function AddTransactionForm() {
+export function AddTransactionForm({ offline = false }: { offline?: boolean }) {
   return (
     <Suspense
       fallback={
@@ -84,7 +84,7 @@ export function AddTransactionForm() {
         </div>
       }
     >
-      <AddTransactionFormInner />
+      <AddTransactionFormInner offline={offline} />
     </Suspense>
   );
 }

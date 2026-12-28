@@ -72,6 +72,8 @@ export default async function AppLayout({
     >
       <OfflineSync
         userId={session.user.id}
+        expiresAt={session.session.expiresAt.getTime()}
+        pinHash={settings?.appLockEnabled ? settings.appLockHash : null}
         accounts={accountsWithBalance}
         categories={categories.map((c) => ({
           id: c.id,
@@ -93,7 +95,7 @@ export default async function AppLayout({
           toAccountId: t.toAccountId,
         }))}
       />
-      <OfflineQueueSync />
+      <OfflineQueueSync userId={session.user.id} />
       <AppShell totalBalance={dashboard.totalBalance}>
         {children}
       </AppShell>

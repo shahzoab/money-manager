@@ -55,8 +55,8 @@ export type PendingTransactionRow = {
 
 async function getCurrentUserId(): Promise<string | null> {
   if (!offlineDb) return null;
-  const meta = await offlineDb.syncMeta.get("userId");
-  return meta?.value ?? null;
+  const [user, expiry] = await offlineDb.syncMeta.bulkGet(["userId", "expiresAt"]);
+  return Number(expiry?.value) > Date.now() ? user?.value ?? null : null;
 }
 
 function mapAccount(account: OfflineAccount): CachedAccount {
@@ -97,9 +97,8 @@ function mapCategory(category: OfflineCategory): CachedCategory {
 export async function getCachedAccounts(): Promise<CachedAccount[]> {
   if (!offlineDb) return [];
   const userId = await getCurrentUserId();
-  const accounts = userId
-    ? await offlineDb.accounts.where("userId").equals(userId).toArray()
-    : await offlineDb.accounts.toArray();
+  if (!userId) return [];
+  const accounts = await offlineDb.accounts.where("userId").equals(userId).toArray();
   return accounts
     .filter((a) => !a.isHidden)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
@@ -109,9 +108,8 @@ export async function getCachedAccounts(): Promise<CachedAccount[]> {
 export async function getCachedCategories(): Promise<CachedCategory[]> {
   if (!offlineDb) return [];
   const userId = await getCurrentUserId();
-  const categories = userId
-    ? await offlineDb.categories.where("userId").equals(userId).toArray()
-    : await offlineDb.categories.toArray();
+  if (!userId) return [];
+  const categories = await offlineDb.categories.where("userId").equals(userId).toArray();
   return categories
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
     .map(mapCategory);
@@ -120,9 +118,8 @@ export async function getCachedCategories(): Promise<CachedCategory[]> {
 export async function getCachedCommentSuggestions(query: string): Promise<string[]> {
   if (!offlineDb) return [];
   const userId = await getCurrentUserId();
-  const suggestions = userId
-    ? await offlineDb.commentSuggestions.where("userId").equals(userId).toArray()
-    : await offlineDb.commentSuggestions.toArray();
+  if (!userId) return [];
+  const suggestions = await offlineDb.commentSuggestions.where("userId").equals(userId).toArray();
 
   const normalized = query.trim().toLowerCase();
   return suggestions
@@ -161,15 +158,16 @@ export async function queuePendingTransaction(
   return id;
 }
 
-export async function getPendingTransactions(): Promise<OfflineTransaction[]> {
+export async function getPendingTransactions(sessionUserId?: string): Promise<OfflineTransaction[]> {
   if (!offlineDb) return [];
-  const userId = await getCurrentUserId();
+  const userId = sessionUserId ?? await getCurrentUserId();
+  if (!userId) return [];
   const pending = await offlineDb.transactions
     .filter(
       (tx) =>
         tx.synced === false &&
         tx.pendingAction === "create" &&
-        (!userId || tx.userId === userId),
+        tx.userId === userId,
     )
     .toArray();
   return pending.sort(
@@ -234,4 +232,28 @@ export function pendingTransactionToCreateInput(tx: OfflineTransaction) {
     fromAccountId: tx.fromAccountId,
     toAccountId: tx.toAccountId,
   };
+}
+
+export async function getOfflineSnapshot() {
+  const db = offlineDb;
+  if (!db) return null;
+  return db.transaction("r", db.tables, async () => {
+    const userId = await getCurrentUserId();
+    if (!userId) return null;
+    const [pin, lastSync, recentIds] = await db.syncMeta.bulkGet([
+      "pinHash", "lastSync", "recentIds",
+    ]);
+    if (!pin || !lastSync || !recentIds) return null;
+
+    const recent = await db.transactions.bulkGet(JSON.parse(recentIds.value));
+    return {
+      pinHash: pin.value,
+      lastSync: new Date(lastSync.value),
+      accounts: await getCachedAccounts(),
+      categories: await getCachedCategories(),
+      transactions: recent.filter(
+        (tx): tx is OfflineTransaction => tx?.userId === userId && tx.synced,
+      ),
+    };
+  });
 }

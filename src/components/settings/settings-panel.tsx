@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { signOut } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
+import { offlineDb } from "@/lib/offline-db";
 import {
   DecimalSeparator,
   RoundingMode,
@@ -23,7 +23,7 @@ import { PickerField } from "@/components/ui/picker-field";
 import { updateSettings, createTag, updateTag, deleteTag } from "@/actions/recurring";
 import { updateProfile } from "@/actions/user";
 import { recalculateBalances } from "@/actions/accounts";
-import { hashPin } from "@/lib/app-lock";
+import { clearAppLockVerified, hashPin } from "@/lib/app-lock";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency-format";
 import { toast } from "sonner";
 import { Download, Upload, LogOut, RefreshCw, Bell, Pencil, Trash2 } from "lucide-react";
@@ -92,7 +92,6 @@ export function SettingsPanel({
   settings: Settings;
   tags: Tag[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(user.name);
   const [pin, setPin] = useState("");
@@ -453,8 +452,10 @@ export function SettingsPanel({
             variant="destructive"
             className="gap-2"
             onClick={async () => {
+              await offlineDb?.syncMeta.clear();
+              clearAppLockVerified();
               await signOut();
-              router.push("/login");
+              window.location.replace("/login");
             }}
           >
             <LogOut className="h-4 w-4" />

@@ -130,6 +130,22 @@ curl "http://localhost:3001/api/recurring/process-due" \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
+## Offline use
+
+Open the production build over HTTPS or localhost and sign in while online.
+Wait for the dashboard to load and the service worker to activate. The development
+server disables the worker. Each browser or installed app needs its own first visit.
+
+To check offline support, disconnect and reload `/dashboard`. Check the last
+synced balances, then open `/transactions/new?type=income`, save a transaction,
+and reload. The transaction should remain under **Pending Offline Sync**.
+Reconnect with the list open and verify that it appears once in Transactions.
+Balances reflect the last online sync until pending transactions upload.
+
+Signing out or letting the session expire hides the offline snapshot. Sign in
+again with the same account to sync pending entries. Clearing site data removes
+any unsynced entries.
+
 ## Deploy
 
 Deploy to Vercel with a hosted PostgreSQL (Neon, Supabase, Prisma Postgres). Set all env vars from `.env.example`.

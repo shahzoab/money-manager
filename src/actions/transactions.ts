@@ -1,5 +1,6 @@
 "use server";
 
+import type { TransactionTypeFilter } from "@/lib/transaction-filters";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { TransactionType } from "@/generated/prisma/client";
@@ -50,7 +51,7 @@ export async function getTransactions(filters?: {
   search?: string;
   accountId?: string;
   categoryId?: string;
-  type?: TransactionType;
+  type?: TransactionTypeFilter;
   from?: Date;
   to?: Date;
   sortBy?: "date" | "amount";

@@ -16,7 +16,7 @@ type TransactionSummaryCardsProps = {
   expenses: number;
   transfers: number;
   net: number;
-  links?: Record<"income" | "expense" | "transfer", string>;
+  links?: Record<"income" | "expense", string> & { transfer?: string; net?: string };
 };
 
 export function TransactionSummaryCards({
@@ -51,6 +51,7 @@ export function TransactionSummaryCards({
     },
     {
       label: "Net",
+      href: links?.net,
       value: net,
       icon: Scale,
       color: hidden ? "text-muted-foreground" : net < 0 ? "text-destructive" : "text-accent",

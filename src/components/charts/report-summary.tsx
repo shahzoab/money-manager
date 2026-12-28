@@ -1,4 +1,5 @@
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, Scale } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, ArrowDownLeft, ArrowUpRight, PiggyBank, Scale } from "lucide-react";
 import { Balance } from "@/components/balance-visibility";
 import { Card } from "@/components/ui/card";
 import { formatAmount } from "@/lib/currency-format";
@@ -30,13 +31,16 @@ function change(key: keyof Summary, current: number, previous: number) {
 export function ReportSummary({
   summary,
   previous,
+  links,
 }: {
   summary: Summary;
   previous: Summary | null;
+  links: Record<"income" | "expense" | "net", string>;
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {metrics.map(({ key, title, icon: Icon, color }) => {
+        const href = key === "savingsRate" ? undefined : links[key === "expenses" ? "expense" : key];
         const value = summary[key];
         const prior = previous?.[key];
         const display = (v: number) =>
@@ -44,10 +48,19 @@ export function ReportSummary({
             ? v.toFixed(1) + "%"
             : formatAmount(v, { fractionDigits: Number.isInteger(v) ? 0 : 2 });
         return (
-          <Card key={key} className="min-w-0 p-4 lg:p-5">
+          <Card key={key} className={`relative min-w-0 p-4 lg:p-5 ${href ? "transition-colors hover:bg-surface-elevated" : ""}`}>
             <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Icon className={`size-4 ${color}`} />
-              {title}
+              {href ? (
+                <Link
+                  href={href}
+                  prefetch={false}
+                  className="flex flex-1 items-center justify-between after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
+                >
+                  {title}
+                  <ChevronRight aria-hidden className="size-4" />
+                </Link>
+              ) : title}
             </h2>
             <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-2xl">
               <Balance>{value === null ? "—" : display(value)}</Balance>

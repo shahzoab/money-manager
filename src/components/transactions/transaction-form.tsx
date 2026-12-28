@@ -1,6 +1,6 @@
 "use client";
 
-import { Balance, useBalancesHidden } from "@/components/balance-visibility";
+import { AccountPicker } from "@/components/accounts/account-picker";
 import { format } from "date-fns";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -24,7 +24,6 @@ import { ExpenseFavorites } from "@/components/transactions/expense-favorites";
 import { AmountCalculator } from "@/components/transactions/amount-calculator";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { transactionTypeStyles } from "@/lib/transaction-type-styles";
-import { formatAmount } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -76,9 +75,6 @@ const emptyValues: TransactionFormValues = {
   photoUrl: "",
 };
 
-const accountTriggerClass =
-  "gap-2 py-2 text-left lg:h-auto [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1 [&>svg]:shrink-0";
-
 const formFieldGroupClass = "space-y-2.5";
 
 function FormSection({
@@ -108,7 +104,6 @@ export function TransactionForm({
   cancelHref,
   onSubmit,
 }: TransactionFormProps) {
-  const hidden = useBalancesHidden();
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const skipAccountConversionReset = useRef(!!initialValues?.toAmount);
@@ -228,37 +223,6 @@ export function TransactionForm({
       <EntityBadge icon={c.icon} color={c.color} size="field">
         {c.name}
       </EntityBadge>
-    ),
-  }));
-
-  // The native select can emit an empty value as cached options mount.
-  // Account pickers have no empty option, so keep the initial selection.
-  function selectFromAccount(id: string) {
-    if (id) setFromAccountId(id);
-  }
-
-  function selectToAccount(id: string) {
-    if (id) setToAccountId(id);
-  }
-
-  // Radix caches native option labels on mount. Refresh those labels on privacy changes.
-  const accountPickerKey = hidden ? "masked" : "visible";
-  const accountOptions = accounts.map((a) => ({
-    value: a.id,
-    label: (
-      <span className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm lg:min-w-72 lg:in-[[role=option]]:w-[calc(var(--radix-select-trigger-width)-3.25rem)]">
-        <EntityBadge icon={a.icon} color={a.color} fallback="wallet" className="shrink [&>span]:whitespace-normal [&>span]:text-left [&>span]:[overflow-wrap:anywhere]">
-          {a.name}
-        </EntityBadge>
-        <span className="ml-auto flex max-w-full flex-col items-end text-right whitespace-normal [overflow-wrap:anywhere]">
-          <span className="text-xs text-muted-foreground">
-            {cachedBalances ? "Last synced" : "Balance"}
-          </span>
-          <span className={cn("font-semibold tabular-nums", !hidden && a.balance < 0 && "text-destructive")}>
-            {a.currency} <Balance>{formatAmount(a.balance)}</Balance>
-          </span>
-        </span>
-      </span>
     ),
   }));
 
@@ -510,28 +474,21 @@ export function TransactionForm({
           <FormSection title="Account">
             <div className={formFieldGroupClass}>
               <Label>From Account</Label>
-              <PickerField
-                key={accountPickerKey}
+              <AccountPicker
+                accounts={accounts}
+                cached={cachedBalances}
                 value={fromAccountId}
-                onValueChange={selectFromAccount}
-                options={accountOptions}
-                triggerClassName={accountTriggerClass}
-                placeholder="Select account"
-                title="Select account"
-                emptyMessage="No accounts yet — add one in Settings"
+                onValueChange={setFromAccountId}
               />
             </div>
             <div className={formFieldGroupClass}>
               <Label>To Account</Label>
-              <PickerField
-                key={accountPickerKey}
+              <AccountPicker
+                accounts={accounts}
+                cached={cachedBalances}
                 value={toAccountId}
-                onValueChange={selectToAccount}
-                options={accountOptions}
-                triggerClassName={accountTriggerClass}
-                placeholder="Select account"
+                onValueChange={setToAccountId}
                 title="Select destination"
-                emptyMessage="No accounts yet — add one in Settings"
               />
             </div>
           </FormSection>
@@ -698,15 +655,11 @@ export function TransactionForm({
             {type === TransactionType.EXPENSE && (
               <div className={formFieldGroupClass}>
                 <Label>From Account</Label>
-                <PickerField
-                  key={accountPickerKey}
+                <AccountPicker
+                  accounts={accounts}
+                  cached={cachedBalances}
                   value={fromAccountId}
-                  onValueChange={selectFromAccount}
-                  options={accountOptions}
-                  triggerClassName={accountTriggerClass}
-                  placeholder="Select account"
-                  title="Select account"
-                  emptyMessage="No accounts yet — add one in Settings"
+                  onValueChange={setFromAccountId}
                 />
               </div>
             )}
@@ -714,15 +667,11 @@ export function TransactionForm({
             {type === TransactionType.INCOME && (
               <div className={formFieldGroupClass}>
                 <Label>Account</Label>
-                <PickerField
-                  key={accountPickerKey}
+                <AccountPicker
+                  accounts={accounts}
+                  cached={cachedBalances}
                   value={toAccountId}
-                  onValueChange={selectToAccount}
-                  options={accountOptions}
-                  triggerClassName={accountTriggerClass}
-                  placeholder="Select account"
-                  title="Select account"
-                  emptyMessage="No accounts yet — add one in Settings"
+                  onValueChange={setToAccountId}
                 />
               </div>
             )}

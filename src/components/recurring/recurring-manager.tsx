@@ -6,7 +6,7 @@ import { CalendarClock, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { TransactionType, RecurringFrequency } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { getAccounts } from "@/actions/accounts";
+import { getTransactionAccounts } from "@/actions/accounts";
 import { getCategories } from "@/actions/categories";
 import { getCommentSuggestions } from "@/actions/transactions";
 import { AutocompleteInput } from "@/components/ui/autocomplete-input";
@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { AccountPicker } from "@/components/accounts/account-picker";
 import { PickerField } from "@/components/ui/picker-field";
 import { Switch } from "@/components/ui/switch";
 import { AmountCalculator } from "@/components/transactions/amount-calculator";
@@ -45,7 +46,7 @@ const frequencyOptions = Object.values(RecurringFrequency).map((frequency) => ({
   label: frequency.charAt(0) + frequency.slice(1).toLowerCase(),
 }));
 
-type Account = Awaited<ReturnType<typeof getAccounts>>[number];
+type Account = Awaited<ReturnType<typeof getTransactionAccounts>>[number];
 type Category = Awaited<ReturnType<typeof getCategories>>[number];
 type Tag = Awaited<ReturnType<typeof getTags>>[number];
 
@@ -173,7 +174,7 @@ export function RecurringManager({
   }, [accounts]);
 
   useEffect(() => {
-    Promise.all([getAccounts(), getCategories(), getTags()]).then(
+    Promise.all([getTransactionAccounts(), getCategories(), getTags()]).then(
       ([loadedAccounts, loadedCategories, loadedTags]) => {
         setAccounts(loadedAccounts);
         setCategories(loadedCategories);
@@ -210,15 +211,6 @@ export function RecurringManager({
     label: (
       <EntityBadge icon={category.icon} color={category.color} size="field">
         {category.name}
-      </EntityBadge>
-    ),
-  }));
-
-  const accountOptions = accounts.map((account) => ({
-    value: account.id,
-    label: (
-      <EntityBadge icon={account.icon} color={account.color} size="field" fallback="wallet">
-        {account.name} ({account.currency})
       </EntityBadge>
     ),
   }));
@@ -430,13 +422,10 @@ export function RecurringManager({
                 <FormSection title="Details">
                   <div className={formFieldGroupClass}>
                     <Label>Account</Label>
-                    <PickerField
+                    <AccountPicker
+                      accounts={accounts}
                       value={form.accountId}
                       onValueChange={(accountId) => setForm({ ...form, accountId })}
-                      options={accountOptions}
-                      placeholder="Select account"
-                      title="Select account"
-                      emptyMessage="No accounts yet - add one in Settings"
                     />
                   </div>
 

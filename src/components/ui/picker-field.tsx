@@ -23,6 +23,7 @@ export type PickerOption = {
   value: string;
   label: React.ReactNode;
   mobileTriggerLabel?: string;
+  triggerLabel?: React.ReactNode;
 };
 
 type PickerFieldProps = {
@@ -156,7 +157,7 @@ export function PickerField({
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const selectedOption = options.find((option) => option.value === value);
-  const selectedLabel = selectedOption?.mobileTriggerLabel ?? selectedOption?.label ?? null;
+  const selectedLabel = selectedOption?.mobileTriggerLabel ?? selectedOption?.triggerLabel ?? selectedOption?.label ?? null;
 
   if (isMobile) {
     return (
@@ -184,7 +185,7 @@ export function PickerField({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger className={triggerClassName}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>{selectedOption?.triggerLabel}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.length === 0 ? (

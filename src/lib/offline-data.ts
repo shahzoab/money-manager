@@ -1,3 +1,4 @@
+import type { TransactionTypeFilter } from "@/lib/transaction-filters";
 import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import type { TransactionType } from "@/generated/prisma/enums";
 import type { TransactionFormSubmitData } from "@/components/transactions/transaction-form";
@@ -180,7 +181,7 @@ export async function getPendingTransactions(sessionUserId?: string): Promise<Of
 export type PendingFilters = {
   categoryId?: string;
   accountId?: string;
-  type?: TransactionType;
+  type?: TransactionTypeFilter;
   from?: Date;
   to?: Date;
   search?: string;
@@ -197,7 +198,9 @@ export async function getPendingTransactionRows(filters: PendingFilters = {}): P
   const matches = pending.filter((tx) => {
     if (categoryId && (tx.categoryId ?? UNCATEGORIZED) !== categoryId) return false;
     if (accountId && tx.fromAccountId !== accountId && tx.toAccountId !== accountId) return false;
-    if (type && tx.type !== type) return false;
+    if (type === "NET") {
+      if (tx.type !== "INCOME" && tx.type !== "EXPENSE") return false;
+    } else if (type && tx.type !== type) return false;
     if (search && !tx.comment?.toLowerCase().includes(search.toLowerCase())) return false;
     const date = new Date(tx.date);
     return (!from || date >= from) && (!to || date <= to);

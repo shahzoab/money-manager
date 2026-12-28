@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { TransactionTypeFilter } from "@/lib/transaction-filters";
 import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
@@ -244,7 +245,7 @@ export const loadFilteredTransactions = cache(
     search: string,
     accountId: string,
     categoryId: string,
-    type: TransactionType | "",
+    type: TransactionTypeFilter | "",
     fromIso: string,
     toIso: string,
     sortBy: "date" | "amount",
@@ -289,7 +290,9 @@ export const loadFilteredTransactions = cache(
 
         const where: Prisma.TransactionWhereInput = {
           userId,
-          ...(type && { type }),
+          ...(type === "NET"
+            ? { type: { in: [TransactionType.INCOME, TransactionType.EXPENSE] }, ...reportableTransactionWhere }
+            : type && { type }),
           ...(categoryId && { categoryId: categoryId === UNCATEGORIZED ? null : categoryId }),
           ...buildDateFilter(
             fromIso ? new Date(fromIso) : undefined,

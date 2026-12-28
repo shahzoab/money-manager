@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getReportCategoryHref } from "@/lib/transaction-navigation";
 import { pageTitleClass } from "@/lib/form-field-styles";
-import { PeriodSelector } from "@/components/dashboard/period-selector";
-import { AccountFilter } from "@/components/dashboard/account-filter";
+import { ChartsFilters } from "@/components/charts/charts-filters";
 import { parsePeriodParams } from "@/lib/periods";
 
 export default async function DashboardPage({
@@ -58,10 +57,7 @@ export default async function DashboardPage({
         <div>
           <h1 className={pageTitleClass}>Dashboard</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <AccountFilter accounts={data.accounts} selected={params.account} />
-          <PeriodSelector period={data.period} />
-        </div>
+        <ChartsFilters accounts={data.accounts} selectedAccount={params.account} period={data.period} />
       </div>
 
       <TransactionSummaryCards

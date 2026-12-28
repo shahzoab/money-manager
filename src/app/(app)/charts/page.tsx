@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { ReportSummary } from "@/components/charts/report-summary";
 import { Suspense } from "react";
-import { getAccounts } from "@/actions/accounts";
+import { getTransactionAccounts } from "@/actions/accounts";
 import { getChartData } from "@/actions/dashboard";
 import { getSettings } from "@/actions/recurring";
 import { CategoryBarChart, BudgetProgress } from "@/components/charts/category-charts";
@@ -9,7 +9,7 @@ import { ChartsFilters } from "@/components/charts/charts-filters";
 import { pageTitleClass, pageSubtitleClass } from "@/lib/form-field-styles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
-import { getReportCategoryHref, UNCATEGORIZED } from "@/lib/transaction-navigation";
+import { getReportCategoryHref, getSummaryLinks, UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { parsePeriodParams } from "@/lib/periods";
 
 export default async function ChartsPage({
@@ -22,7 +22,7 @@ export default async function ChartsPage({
   const { period, from, to } = parsePeriodParams(params, settings);
 
   const [accounts, chartData] = await Promise.all([
-    getAccounts(),
+    getTransactionAccounts(),
     getChartData({
       compare: true,
       period,
@@ -42,9 +42,7 @@ export default async function ChartsPage({
         : period === "day"
           ? format(range.from, "MMM d, yyyy")
           : `${format(range.from, "MMM d, yyyy")} – ${format(range.to, "MMM d, yyyy")}`);
-  const filterAccounts = accounts
-    .filter((a) => !a.isHidden)
-    .map(({ id, name, currency, color, icon }) => ({ id, name, currency, color, icon }));
+  const filterAccounts = accounts.filter((a) => !a.isHidden);
   const annual = period === "year" || period === "prev_year";
   const rows = [...chartData.categoryChart];
   if (chartData.uncategorized > 0) {
@@ -88,7 +86,11 @@ export default async function ChartsPage({
         </Suspense>
       </div>
 
-      <ReportSummary summary={summary} previous={chartData.previous} />
+      <ReportSummary
+        summary={summary}
+        previous={chartData.previous}
+        links={getSummaryLinks({ ...params, period })}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="border-border/60 bg-surface">

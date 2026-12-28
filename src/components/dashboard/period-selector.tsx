@@ -16,7 +16,7 @@ const periods = [
   { value: "custom", label: "Custom Range" },
 ];
 
-export function PeriodSelector({ period }: { period: string }) {
+export function PeriodSelector({ period, inline = false }: { period: string; inline?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const from = searchParams.get("from") ?? "";
@@ -46,7 +46,7 @@ export function PeriodSelector({ period }: { period: string }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+    <div className={inline ? "contents" : "flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center"}>
       <PickerField
         value={period}
         onValueChange={onChange}
@@ -56,7 +56,7 @@ export function PeriodSelector({ period }: { period: string }) {
         triggerClassName="w-full sm:w-[180px]"
       />
       {period === "custom" && (
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div className="col-span-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <Input
             type="date"
             value={from}

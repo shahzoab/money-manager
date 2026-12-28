@@ -4,10 +4,10 @@ import { requireSession } from "@/lib/auth-server";
 import { getPeriodRange, type Period } from "@/lib/periods";
 import {
   getTotalBalanceInCurrency,
+  getUserAccountBalances,
 } from "@/lib/balance";
 import {
   loadPeriodTransactions,
-  loadUserAccounts,
   loadUserCategories,
   loadUserSettings,
 } from "@/lib/data-loaders";
@@ -43,7 +43,7 @@ export async function getDashboardData(options?: {
       to?.toISOString() ?? "",
       options?.accountId ?? "",
     ),
-    loadUserAccounts(userId),
+    getUserAccountBalances(userId),
   ]);
   const reportable = transactions.filter((transaction) => !transaction.isReconciliation);
   const summary = summarizeTransactions(reportable);

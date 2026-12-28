@@ -1,11 +1,14 @@
 import { TransactionType } from "@/generated/prisma/client";
 
+export type TransactionTypeFilter = TransactionType | "NET";
+
 export function parseTransactionTypeParam(
   value?: string,
-): TransactionType | undefined {
+): TransactionTypeFilter | undefined {
   if (!value || value === "all") return undefined;
 
-  const map: Record<string, TransactionType> = {
+  const map: Record<string, TransactionTypeFilter> = {
+    net: "NET",
     expense: TransactionType.EXPENSE,
     income: TransactionType.INCOME,
     transfer: TransactionType.TRANSFER,

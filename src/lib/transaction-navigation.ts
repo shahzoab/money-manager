@@ -8,6 +8,7 @@ export function getAddTransactionHref(
   if (pathname === "/transactions") {
     for (const key of ["type", "account", "category"]) {
       const value = searchParams.get(key);
+      if (key === "type" && value === "net") continue;
       if (key === "category" && value === UNCATEGORIZED) continue;
       if (value && value !== "all") params.set(key, value);
     }
@@ -60,4 +61,35 @@ export function getReportCategoryHref(
     if (to) params.set("to", to);
   }
   return `/transactions?${params}`;
+}
+
+export function getSummaryLinks(filters: {
+  period: string;
+  account?: string;
+  from?: string;
+  to?: string;
+  search?: string;
+  sort?: string;
+  perPage?: string;
+  category?: string;
+  categoryType?: string;
+}) {
+  const params = new URLSearchParams({ period: filters.period });
+  for (const key of ["account", "search", "sort", "perPage"] as const) {
+    const value = filters[key];
+    if (value) params.set(key, value);
+  }
+  if (filters.period === "custom") {
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+  }
+  function href(type: "income" | "expense" | "net") {
+    const query = new URLSearchParams(params);
+    query.set("type", type);
+    if (filters.category && (type === "net" || filters.categoryType?.toLowerCase() === type)) {
+      query.set("category", filters.category);
+    }
+    return `/transactions?${query}`;
+  }
+  return { income: href("income"), expense: href("expense"), net: href("net") };
 }

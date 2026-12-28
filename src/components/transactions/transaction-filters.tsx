@@ -1,5 +1,6 @@
 "use client";
 
+import type { PickerAccount } from "@/components/accounts/account-picker";
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -23,6 +24,7 @@ const typeOptions = [
   { value: "all", label: "All types" },
   { value: "income", label: "Income" },
   { value: "expense", label: "Expense" },
+  { value: "net", label: "Net (income and expenses)" },
   { value: "transfer", label: "Transfer" },
 ];
 
@@ -30,14 +32,6 @@ const sortOptions = [
   { value: "date", label: "Sort by Date" },
   { value: "amount", label: "Sort by Amount" },
 ];
-
-type Account = {
-  id: string;
-  name: string;
-  currency: string;
-  color: string;
-  icon: string;
-};
 
 type Category = {
   id: string;
@@ -52,7 +46,7 @@ export function TransactionFilters({
   categories,
   period,
 }: {
-  accounts: Account[];
+  accounts: PickerAccount[];
   categories: Category[];
   period: Period;
 }) {
@@ -102,7 +96,7 @@ export function TransactionFilters({
     params.delete("page");
     if (value) params.set(key, value);
     else params.delete(key);
-    if (key === "type" && value) {
+    if (key === "type" && value && value !== "net") {
       const category = categories.find((c) => c.id === params.get("category"));
       if (category?.type.toLowerCase() !== value) params.delete("category");
     }

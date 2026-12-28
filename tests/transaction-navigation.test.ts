@@ -4,6 +4,7 @@ import {
   getAddTransactionHref,
   getDuplicateTransactionHref,
   getReportCategoryHref,
+  getSummaryLinks,
   getTransactionHref,
   getTransactionsReturnHref,
 } from "../src/lib/transaction-navigation";
@@ -78,4 +79,28 @@ test("uncategorized drill-down never prefills a synthetic category ID", () => {
   const add = new URL(getAddTransactionHref(url.pathname, url.searchParams), url);
   assert.equal(add.searchParams.has("category"), false);
   assert.equal(add.searchParams.get("returnTo"), url.pathname + url.search);
+});
+
+test("summary cards switch types and retain the selected account and date range", () => {
+  const filters = {
+    period: "custom", from: "2026-01-01", to: "2026-01-31",
+    account: "cash & bank", search: "Lunch + tea", sort: "amount", perPage: "25",
+  };
+  const links = getSummaryLinks({ ...filters, category: "food", categoryType: "EXPENSE" });
+  for (const type of ["income", "expense", "net"] as const) {
+    const url = new URL(links[type], "https://example.com");
+    assert.equal(url.pathname, "/transactions");
+    assert.deepEqual(Object.fromEntries(url.searchParams), {
+      ...filters, type, ...(type === "income" ? {} : { category: "food" }),
+    });
+  }
+});
+
+test("net is a list filter only and survives returning from Add", () => {
+  const href = getSummaryLinks({ period: "year", from: "2026-01-01" }).net;
+  const url = new URL(href, "https://example.com");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { period: "year", type: "net" });
+  const add = new URL(getAddTransactionHref(url.pathname, url.searchParams), url);
+  assert.equal(add.searchParams.has("type"), false);
+  assert.equal(add.searchParams.get("returnTo"), href);
 });

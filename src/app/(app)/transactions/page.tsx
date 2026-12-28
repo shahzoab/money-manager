@@ -1,5 +1,5 @@
-import { UNCATEGORIZED } from "@/lib/transaction-navigation";
-import { getAccounts } from "@/actions/accounts";
+import { getSummaryLinks, UNCATEGORIZED } from "@/lib/transaction-navigation";
+import { getTransactionAccounts } from "@/actions/accounts";
 import { getCategories } from "@/actions/categories";
 import { getSettings } from "@/actions/recurring";
 import { getTransactions } from "@/actions/transactions";
@@ -58,7 +58,7 @@ export default async function TransactionsPage({
   };
 
   const [accounts, categories, { transactions, total, baseCurrency, summary }] = await Promise.all([
-    getAccounts(),
+    getTransactionAccounts(),
     getCategories(),
     getTransactions({
       ...filters,
@@ -93,6 +93,13 @@ export default async function TransactionsPage({
         expenses={summary.expenses}
         transfers={summary.transfers}
         net={summary.net}
+        links={getSummaryLinks({
+          ...params,
+          period,
+          categoryType: params.category === UNCATEGORIZED
+            ? "EXPENSE"
+            : categories.find((category) => category.id === params.category)?.type,
+        })}
       />
 
       <OfflineQueuePanel />

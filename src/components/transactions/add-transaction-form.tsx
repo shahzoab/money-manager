@@ -4,7 +4,7 @@ import { Suspense, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TransactionType } from "@/generated/prisma/enums";
 import { createTransaction } from "@/actions/transactions";
-import { TransactionForm } from "@/components/transactions/transaction-form";
+import { TransactionForm, type TransactionFormValues } from "@/components/transactions/transaction-form";
 import { queuePendingTransaction } from "@/lib/offline-data";
 import { toast } from "sonner";
 import { getTransactionHref, getTransactionsReturnHref } from "@/lib/transaction-navigation";
@@ -19,11 +19,22 @@ function parseTypeParam(value: string | null): TransactionType | undefined {
   return map[value.toLowerCase()];
 }
 
-function AddTransactionFormInner({ offline, userId }: { offline: boolean; userId: string }) {
+type AddFormProps = {
+  offline?: boolean;
+  userId: string;
+  draft?: Omit<TransactionFormValues, "date" | "photoUrl"> & { tagIds: string[] };
+  cancelHref?: string;
+};
+
+function AddTransactionFormInner({ offline, userId, draft, cancelHref }: AddFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const returnTo = getTransactionsReturnHref(searchParams.get("returnTo") ?? undefined);
+
+  if (offline && searchParams.has("duplicate")) {
+    return <p>Reconnect to load the original transaction and try again.</p>;
+  }
 
   const defaultType = parseTypeParam(searchParams.get("type"));
   const accountId = searchParams.get("account");
@@ -32,19 +43,20 @@ function AddTransactionFormInner({ offline, userId }: { offline: boolean; userId
 
   return (
     <TransactionForm
-      mode="create"
+      mode={draft ? "duplicate" : "create"}
       favoriteUserId={userId}
-      submitLabel="Save Transaction"
+      submitLabel={draft ? "Save copy" : "Save Transaction"}
       pending={pending}
-      autoFocusAmount
-      cancelHref={returnTo}
-      initialValues={{
+      autoFocusAmount={!draft}
+      cancelHref={cancelHref ?? returnTo}
+      initialValues={draft ?? {
         type: defaultType,
         categoryId: categoryId && categoryId !== "all" ? categoryId : undefined,
         fromAccountId: selectedAccountId,
         toAccountId: defaultType === TransactionType.TRANSFER ? undefined : selectedAccountId,
       }}
-      onSubmit={(data) => {
+      onSubmit={(values) => {
+        const data = { ...values, tagIds: draft?.tagIds };
         startTransition(async () => {
           if (offline || !navigator.onLine) {
             try {
@@ -70,7 +82,7 @@ function AddTransactionFormInner({ offline, userId }: { offline: boolean; userId
   );
 }
 
-export function AddTransactionForm({ offline = false, userId }: { offline?: boolean; userId: string }) {
+export function AddTransactionForm(props: AddFormProps) {
   return (
     <Suspense
       fallback={
@@ -85,7 +97,7 @@ export function AddTransactionForm({ offline = false, userId }: { offline?: bool
         </div>
       }
     >
-      <AddTransactionFormInner offline={offline} userId={userId} />
+      <AddTransactionFormInner {...props} />
     </Suspense>
   );
 }

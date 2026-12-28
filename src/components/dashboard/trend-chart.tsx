@@ -1,5 +1,6 @@
 "use client";
 
+import { useBalancesHidden } from "@/components/balance-visibility";
 import {
   AreaChart,
   Area,
@@ -25,6 +26,7 @@ function formatMonthLabel(monthKey: string, style: "short" | "long" = "short") {
 }
 
 export function TrendChart({ data }: TrendChartProps) {
+  const hidden = useBalancesHidden();
   if (data.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
@@ -82,6 +84,7 @@ export function TrendChart({ data }: TrendChartProps) {
             tickFormatter={(v) => formatMonthLabel(v)}
           />
           <YAxis
+            hide={hidden}
             axisLine={false}
             tickLine={false}
             width="auto"
@@ -90,16 +93,18 @@ export function TrendChart({ data }: TrendChartProps) {
             }
             tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
           />
-          <Tooltip
-            formatter={(value) => Number(value).toLocaleString("en-US")}
-            labelFormatter={(label) => formatMonthLabel(String(label), "long")}
-            contentStyle={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-          />
+          {!hidden && (
+            <Tooltip
+              formatter={(value) => Number(value).toLocaleString("en-US")}
+              labelFormatter={(label) => formatMonthLabel(String(label), "long")}
+              contentStyle={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: 8,
+                fontSize: 12,
+              }}
+            />
+          )}
           <Area
             type="monotone"
             isAnimationActive={false}

@@ -1,3 +1,6 @@
+"use client";
+
+import { Balance, useBalancesHidden } from "@/components/balance-visibility";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -19,6 +22,7 @@ export function TransactionSummaryCards({
   transfers,
   net,
 }: TransactionSummaryCardsProps) {
+  const hidden = useBalancesHidden();
   const metrics = [
     {
       label: "Income",
@@ -42,7 +46,7 @@ export function TransactionSummaryCards({
       label: "Net",
       value: net,
       icon: Scale,
-      color: net < 0 ? "text-destructive" : "text-accent",
+      color: hidden ? "text-muted-foreground" : net < 0 ? "text-destructive" : "text-accent",
     },
   ];
 
@@ -55,7 +59,7 @@ export function TransactionSummaryCards({
             {label}
           </dt>
           <dd className="mt-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-2xl">
-            {formatAmount(value, wholeNumberFormat)}
+            <Balance>{formatAmount(value, wholeNumberFormat)}</Balance>
           </dd>
         </div>
       ))}

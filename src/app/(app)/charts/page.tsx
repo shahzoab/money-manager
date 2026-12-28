@@ -1,3 +1,4 @@
+import { Balance } from "@/components/balance-visibility";
 import { Suspense } from "react";
 import { getAccounts } from "@/actions/accounts";
 import { getChartData } from "@/actions/dashboard";
@@ -69,7 +70,7 @@ export default async function ChartsPage({
           <CardContent className="p-5">
             <p className="text-xs uppercase text-muted-foreground">Income</p>
             <p className="truncate text-xl font-semibold tabular-nums text-accent-secondary">
-              {formatAmount(chartData.totalIncome)}
+              <Balance>{formatAmount(chartData.totalIncome)}</Balance>
             </p>
           </CardContent>
         </Card>
@@ -77,7 +78,7 @@ export default async function ChartsPage({
           <CardContent className="p-5">
             <p className="text-xs uppercase text-muted-foreground">Expenses</p>
             <p className="truncate text-xl font-semibold tabular-nums">
-              {formatAmount(chartData.totalExpense)}
+              <Balance>{formatAmount(chartData.totalExpense)}</Balance>
             </p>
           </CardContent>
         </Card>
@@ -87,7 +88,7 @@ export default async function ChartsPage({
             <p
               className={`truncate text-xl font-semibold tabular-nums ${chartData.net >= 0 ? "text-accent-secondary" : "text-destructive"}`}
             >
-              {formatAmount(chartData.net)}
+              <Balance>{formatAmount(chartData.net)}</Balance>
             </p>
           </CardContent>
         </Card>

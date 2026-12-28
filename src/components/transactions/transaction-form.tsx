@@ -1,5 +1,7 @@
 "use client";
 
+import { Balance, useBalancesHidden } from "@/components/balance-visibility";
+import { format } from "date-fns";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, X } from "lucide-react";
@@ -42,6 +44,7 @@ export type TransactionFormSubmitData = {
   type: TransactionType;
   amount: number;
   toAmount?: number;
+  tagIds?: string[];
   date: Date;
   comment?: string;
   photoUrl?: string;
@@ -51,7 +54,7 @@ export type TransactionFormSubmitData = {
 };
 
 type TransactionFormProps = {
-  mode: "create" | "edit";
+  mode: "create" | "edit" | "duplicate";
   initialValues?: Partial<TransactionFormValues>;
   submitLabel: string;
   pending: boolean;
@@ -65,7 +68,7 @@ const emptyValues: TransactionFormValues = {
   type: TransactionType.EXPENSE,
   amount: "",
   toAmount: "",
-  date: new Date().toISOString().split("T")[0],
+  date: "",
   categoryId: "",
   fromAccountId: "",
   toAccountId: "",
@@ -105,6 +108,7 @@ export function TransactionForm({
   cancelHref,
   onSubmit,
 }: TransactionFormProps) {
+  const hidden = useBalancesHidden();
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const skipAccountConversionReset = useRef(!!initialValues?.toAmount);
@@ -127,7 +131,7 @@ export function TransactionForm({
   const [transferRate, setTransferRate] = useState<number | null>(null);
   const [converting, setConverting] = useState(false);
   const [comment, setComment] = useState(initialValues?.comment ?? emptyValues.comment);
-  const [date, setDate] = useState(initialValues?.date ?? emptyValues.date);
+  const [date, setDate] = useState(() => initialValues?.date ?? format(new Date(), "yyyy-MM-dd"));
   const [categoryId, setCategoryId] = useState(
     initialValues?.categoryId ?? emptyValues.categoryId,
   );
@@ -175,7 +179,7 @@ export function TransactionForm({
       setAccounts(accs);
       setCachedBalances(cached);
       setCategories(cats as FormCategory[]);
-      if (mode === "create") {
+      if (mode !== "edit") {
         const defaultAcc = accs.find((a) => a.isDefault) ?? accs[0];
         if (defaultAcc) {
           setFromAccountId((prev) => prev || defaultAcc.id);
@@ -237,6 +241,8 @@ export function TransactionForm({
     if (id) setToAccountId(id);
   }
 
+  // Radix caches native option labels on mount. Refresh those labels on privacy changes.
+  const accountPickerKey = hidden ? "masked" : "visible";
   const accountOptions = accounts.map((a) => ({
     value: a.id,
     label: (
@@ -248,8 +254,8 @@ export function TransactionForm({
           <span className="text-xs text-muted-foreground">
             {cachedBalances ? "Last synced" : "Balance"}
           </span>
-          <span className={cn("font-semibold tabular-nums", a.balance < 0 && "text-destructive")}>
-            {a.currency} {formatAmount(a.balance)}
+          <span className={cn("font-semibold tabular-nums", !hidden && a.balance < 0 && "text-destructive")}>
+            {a.currency} <Balance>{formatAmount(a.balance)}</Balance>
           </span>
         </span>
       </span>
@@ -401,7 +407,7 @@ export function TransactionForm({
 
     if (
       (type === TransactionType.EXPENSE || type === TransactionType.TRANSFER) &&
-      !fromAccountId
+      !fromAccount
     ) {
       toast.error("Select a from account");
       return;
@@ -409,9 +415,14 @@ export function TransactionForm({
 
     if (
       (type === TransactionType.INCOME || type === TransactionType.TRANSFER) &&
-      !toAccountId
+      !toAccount
     ) {
       toast.error("Select an account");
+      return;
+    }
+
+    if (mode === "duplicate" && type !== TransactionType.TRANSFER && categoryId && !validCategoryId) {
+      toast.error("Select an available category");
       return;
     }
 
@@ -500,6 +511,7 @@ export function TransactionForm({
             <div className={formFieldGroupClass}>
               <Label>From Account</Label>
               <PickerField
+                key={accountPickerKey}
                 value={fromAccountId}
                 onValueChange={selectFromAccount}
                 options={accountOptions}
@@ -512,6 +524,7 @@ export function TransactionForm({
             <div className={formFieldGroupClass}>
               <Label>To Account</Label>
               <PickerField
+                key={accountPickerKey}
                 value={toAccountId}
                 onValueChange={selectToAccount}
                 options={accountOptions}
@@ -686,6 +699,7 @@ export function TransactionForm({
               <div className={formFieldGroupClass}>
                 <Label>From Account</Label>
                 <PickerField
+                  key={accountPickerKey}
                   value={fromAccountId}
                   onValueChange={selectFromAccount}
                   options={accountOptions}
@@ -701,6 +715,7 @@ export function TransactionForm({
               <div className={formFieldGroupClass}>
                 <Label>Account</Label>
                 <PickerField
+                  key={accountPickerKey}
                   value={toAccountId}
                   onValueChange={selectToAccount}
                   options={accountOptions}

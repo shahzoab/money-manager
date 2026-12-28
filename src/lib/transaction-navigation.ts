@@ -33,3 +33,10 @@ export function getTransactionHref(
     ? path
     : `${path}?${new URLSearchParams({ returnTo: returnHref })}`;
 }
+
+export function getDuplicateTransactionHref(id: string, returnTo?: string): string {
+  const params = new URLSearchParams({ duplicate: id });
+  const list = getTransactionsReturnHref(returnTo);
+  if (list !== "/transactions") params.set("returnTo", list);
+  return `/transactions/new?${params}`;
+}

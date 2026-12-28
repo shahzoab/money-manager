@@ -6,6 +6,7 @@ export type OfflineTransaction = {
   type: string;
   amount: number;
   toAmount?: number;
+  tagIds?: string[];
   date: string;
   comment?: string;
   photoUrl?: string;

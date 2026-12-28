@@ -1,5 +1,6 @@
 "use client";
 
+import { Balance, BalanceToggle } from "@/components/balance-visibility";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -232,11 +233,12 @@ export function AppShell({
                 Total balance
               </p>
               <p className="truncate text-lg font-semibold tracking-tight tabular-nums lg:text-xl">
-                {formatAmount(totalBalance, wholeNumberFormat)}
+                <Balance>{formatAmount(totalBalance, wholeNumberFormat)}</Balance>
               </p>
             </div>
           )}
           <div className="flex items-center gap-2 lg:gap-4">
+            <BalanceToggle />
             <ThemeToggle />
             {!isForm && (
               <Button

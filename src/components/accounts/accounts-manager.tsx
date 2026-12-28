@@ -1,5 +1,6 @@
 "use client";
 
+import { Balance, BalanceToggle, useBalancesHidden } from "@/components/balance-visibility";
 import { useState, useTransition } from "react";
 import { Plus, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ export function AccountsManager({
 }) {
   const [accounts, setAccounts] = useState(initial);
   const [open, setOpen] = useState(false);
+  const hidden = useBalancesHidden();
   const [editing, setEditing] = useState<Account | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [reorderOpen, setReorderOpen] = useState(false);
@@ -223,7 +225,7 @@ export function AccountsManager({
             </EntityBadge>
             <p className="text-xs text-muted-foreground">{account.currency}</p>
             <p className="mt-4 text-2xl font-semibold tabular-nums">
-              {formatMoney(account.balance, account.currency)}
+              <Balance>{formatMoney(account.balance, account.currency)}</Balance>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {account.isDefault && (
@@ -310,15 +312,22 @@ export function AccountsManager({
                   fallback="wallet"
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Starting Balance</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={form.startingBalance}
-                  onChange={(e) => setForm({ ...form, startingBalance: e.target.value })}
-                />
-              </div>
+              {editing && hidden ? (
+                <div className="flex items-center justify-between text-sm">
+                  Balances hidden
+                  <BalanceToggle />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>Starting Balance</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={form.startingBalance}
+                    onChange={(e) => setForm({ ...form, startingBalance: e.target.value })}
+                  />
+                </div>
+              )}
               <div className="space-y-2">
                 <Label>Notes</Label>
                 <Input
@@ -340,7 +349,7 @@ export function AccountsManager({
                   onCheckedChange={(v) => setForm({ ...form, isHidden: v })}
                 />
               </div>
-              {editing && (
+              {editing && !hidden && (
                 <div className="space-y-4 border-t border-border/60 pt-4">
                   <div>
                     <h3 className="text-sm font-medium">Reconcile balance</h3>

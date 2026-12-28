@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getAddTransactionHref,
+  getDuplicateTransactionHref,
   getTransactionHref,
   getTransactionsReturnHref,
 } from "../src/lib/transaction-navigation";
@@ -44,4 +45,12 @@ test("return destinations are restricted to the transactions list", () => {
     assert.equal(getTransactionsReturnHref(value), "/transactions");
     assert.equal(getTransactionHref("new-id", value), "/transactions/new-id");
   }
+});
+
+test("duplicate encodes the source separately from the original list filters", () => {
+  const list = "/transactions?category=food&search=Lunch+%26+coffee";
+  const url = new URL(getDuplicateTransactionHref("a&b", list), "https://example.com");
+  assert.equal(url.pathname, "/transactions/new");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { duplicate: "a&b", returnTo: list });
+  assert.equal(getDuplicateTransactionHref("123", "//example.com"), "/transactions/new?duplicate=123");
 });

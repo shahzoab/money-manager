@@ -3,7 +3,7 @@
 import { createElement, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Copy, Pencil, Trash2 } from "lucide-react";
 import { TransactionType } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { toast } from "sonner";
-import { getTransactionHref } from "@/lib/transaction-navigation";
+import { getDuplicateTransactionHref, getTransactionHref } from "@/lib/transaction-navigation";
 
 type TransactionDetail = Awaited<ReturnType<typeof getTransaction>>;
 
@@ -209,6 +209,15 @@ export function TransactionDetailView({
           )}
         </p>
 
+        {!transaction.isReconciliation && (
+          <Button
+            className="w-full"
+            onClick={() => router.push(getDuplicateTransactionHref(transaction.id, returnTo))}
+          >
+            <Copy className="size-4" />
+            Duplicate
+          </Button>
+        )}
         <div className="flex gap-2">
           <Button
             variant="outline"

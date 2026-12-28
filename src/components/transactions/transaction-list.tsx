@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TransactionType } from "@/generated/prisma/enums";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { deleteTransaction } from "@/actions/transactions";
 import { toast } from "sonner";
-import { getAddTransactionHref, getTransactionHref } from "@/lib/transaction-navigation";
+import { getAddTransactionHref, getDuplicateTransactionHref, getTransactionHref } from "@/lib/transaction-navigation";
 
 export type TransactionRow = {
   id: string;
@@ -171,6 +171,21 @@ export function TransactionList({ transactions, currency, showYear = false }: Tr
                 <td className="hidden px-4 py-4 sm:table-cell lg:py-3">
                   {!tx.isPending && (
                     <div className="flex gap-1">
+                      {!tx.isReconciliation && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          title="Duplicate transaction"
+                          aria-label="Duplicate transaction"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            router.push(getDuplicateTransactionHref(tx.id, returnTo));
+                          }}
+                        >
+                          <Copy className="size-3.5" />
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="icon"

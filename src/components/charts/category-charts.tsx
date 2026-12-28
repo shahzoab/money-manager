@@ -1,5 +1,6 @@
 "use client";
 
+import { Balance } from "@/components/balance-visibility";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { formatAmount } from "@/lib/currency-format";
 
@@ -29,7 +30,7 @@ function CategoryBarList({ data }: CategoryBarChartProps) {
                 {item.name}
               </EntityBadge>
               <span className="shrink-0 tabular-nums text-muted-foreground">
-                {formatAmount(item.amount)}
+                <Balance>{formatAmount(item.amount)}</Balance>
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-elevated">
@@ -85,7 +86,7 @@ export function BudgetProgress({ categories }: BudgetProgressProps) {
                 {cat.name}
               </EntityBadge>
               <span className={over ? "text-destructive" : "text-muted-foreground"}>
-                {cat.amount.toFixed(0)} / {cat.limit?.toFixed(0)}
+                <Balance>{cat.amount.toFixed(0)} / {cat.limit?.toFixed(0)}</Balance>
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-elevated">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Balance, BalanceToggle } from "@/components/balance-visibility";
 import { useEffect, useState } from "react";
 import { OfflineQueuePanel } from "@/components/offline/offline-queue-panel";
 import { AppLockProvider } from "@/components/security/app-lock";
@@ -55,6 +56,7 @@ export default function OfflinePage() {
     <AppLockProvider enabled={!!pinHash} pinHash={pinHash}>
       <main className="mx-auto max-w-lg space-y-6 px-4 pt-6 pb-28">
         <header>
+          <div className="float-right"><BalanceToggle /></div>
           <h1 className="text-xl font-semibold">{adding ? "Add Transaction" : "Money Manager"}</h1>
           <p className="text-sm text-muted-foreground">
             Offline · Last updated {lastSync.toLocaleString()}
@@ -71,7 +73,7 @@ export default function OfflinePage() {
               {accounts.map((account) => (
                 <div key={account.id} className="flex justify-between gap-4">
                   <span>{account.name}</span>
-                  <span>{formatMoney(account.balance, account.currency)}</span>
+                  <span><Balance>{formatMoney(account.balance, account.currency)}</Balance></span>
                 </div>
               ))}
             </section>

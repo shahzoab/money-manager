@@ -84,7 +84,7 @@ export function BudgetProgress({ categories }: BudgetProgressProps) {
               <EntityBadge icon={cat.icon} color={cat.color} size="sm">
                 {cat.name}
               </EntityBadge>
-              <span className={over ? "text-red-400" : "text-muted-foreground"}>
+              <span className={over ? "text-destructive" : "text-muted-foreground"}>
                 {cat.amount.toFixed(0)} / {cat.limit?.toFixed(0)}
               </span>
             </div>

@@ -85,7 +85,7 @@ export default async function ChartsPage({
           <CardContent className="p-5">
             <p className="text-xs uppercase text-muted-foreground">Net</p>
             <p
-              className={`truncate text-xl font-semibold tabular-nums ${chartData.net >= 0 ? "text-accent-secondary" : "text-red-400"}`}
+              className={`truncate text-xl font-semibold tabular-nums ${chartData.net >= 0 ? "text-accent-secondary" : "text-destructive"}`}
             >
               {formatAmount(chartData.net)}
             </p>

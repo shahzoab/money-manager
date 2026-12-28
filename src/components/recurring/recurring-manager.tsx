@@ -713,7 +713,7 @@ function PaymentCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-1 text-red-400"
+                className="gap-1 text-destructive"
                 onClick={() => setConfirmOpen(true)}
               >
                 <Trash2 className="h-4 w-4" />

@@ -34,49 +34,92 @@ export function TrendChart({ data }: TrendChartProps) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#00D4AA" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#00D4AA" stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#635BFF" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#635BFF" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-        <XAxis
-          dataKey="date"
-          tick={{ fill: "#a1a1aa", fontSize: 11 }}
-          tickFormatter={(v) => formatMonthLabel(v)}
-        />
-        <YAxis tick={{ fill: "#a1a1aa", fontSize: 11 }} />
-        <Tooltip
-          labelFormatter={(label) => formatMonthLabel(String(label), "long")}
-          contentStyle={{
-            background: "#141416",
-            border: "1px solid #27272a",
-            borderRadius: 8,
-            fontSize: 12,
-          }}
-        />
-        <Area
-          type="monotone"
-          dataKey="income"
-          stroke="#00D4AA"
-          fill="url(#incomeGrad)"
-          strokeWidth={2}
-        />
-        <Area
-          type="monotone"
-          dataKey="expense"
-          stroke="#635BFF"
-          fill="url(#expenseGrad)"
-          strokeWidth={2}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <div>
+      <div className="mb-3 flex gap-5 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <span className="size-2 rounded-full bg-accent-secondary" />
+          Income
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="size-2 rounded-full bg-destructive" />
+          Expenses
+        </span>
+      </div>
+      <ResponsiveContainer width="100%" height={240}>
+        <AreaChart
+          data={data}
+          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+        >
+          <defs>
+            <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="5%"
+                stopColor="var(--accent-secondary)"
+                stopOpacity={0.3}
+              />
+              <stop
+                offset="95%"
+                stopColor="var(--accent-secondary)"
+                stopOpacity={0}
+              />
+            </linearGradient>
+            <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="var(--expense)" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="var(--expense)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            vertical={false}
+            strokeDasharray="3 3"
+            stroke="var(--border)"
+          />
+          <XAxis
+            axisLine={false}
+            tickLine={false}
+            minTickGap={20}
+            dataKey="date"
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            tickFormatter={(v) => formatMonthLabel(v)}
+          />
+          <YAxis
+            axisLine={false}
+            tickLine={false}
+            width="auto"
+            tickFormatter={(v: number) =>
+              v.toLocaleString("en-US", { notation: "compact" })
+            }
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          />
+          <Tooltip
+            formatter={(value) => Number(value).toLocaleString("en-US")}
+            labelFormatter={(label) => formatMonthLabel(String(label), "long")}
+            contentStyle={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              fontSize: 12,
+            }}
+          />
+          <Area
+            type="monotone"
+            isAnimationActive={false}
+            name="Income"
+            dataKey="income"
+            stroke="var(--accent-secondary)"
+            fill="url(#incomeGrad)"
+            strokeWidth={2}
+          />
+          <Area
+            type="monotone"
+            isAnimationActive={false}
+            name="Expenses"
+            dataKey="expense"
+            stroke="var(--expense)"
+            fill="url(#expenseGrad)"
+            strokeWidth={2}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
   );
 }

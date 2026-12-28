@@ -15,11 +15,18 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Brand } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { mobileNavLinkClass } from "@/lib/form-field-styles";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
-import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { PwaInstallPrompt } from "@/components/pwa/install-prompt";
 import { formatAmount, wholeNumberFormat } from "@/lib/currency-format";
 import { getAddTransactionHref } from "@/lib/transaction-navigation";
 
@@ -51,16 +58,24 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
               "flex items-center gap-3 transition-colors",
-              mobile ? mobileNavLinkClass : "rounded-lg px-3 py-2.5 text-sm font-medium",
-              active
-                ? "bg-accent/10 text-accent"
-                : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
+              mobile
+                ? mobileNavLinkClass
+                : "rounded-xl px-4 py-3 text-sm font-medium",
+              !mobile && "text-[#c0d5cd] hover:bg-white/10 hover:text-white",
+              !mobile &&
+                active &&
+                "bg-[#d5f1de] text-[#133f34] hover:bg-[#c7ead3] hover:text-[#133f34]",
+              mobile &&
+                (active
+                  ? "bg-accent/10 text-accent"
+                  : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground"),
             )}
           >
-            <Icon className={mobile ? "h-5 w-5" : "h-4 w-4"} />
+            <Icon className={mobile ? "h-5 w-5" : "size-[18px]"} />
             {item.label}
           </Link>
         );
@@ -72,11 +87,6 @@ function NavLinks({
 function isTransactionFormPage(pathname: string) {
   if (pathname === "/transactions/new") return true;
   return /^\/transactions\/[^/]+\/edit$/.test(pathname);
-}
-
-function shouldHideFab(pathname: string) {
-  if (isTransactionFormPage(pathname)) return true;
-  return false;
 }
 
 export function AppShell({
@@ -92,7 +102,7 @@ export function AppShell({
   const addTransactionHref = getAddTransactionHref(pathname, searchParams);
   const [navOpen, setNavOpen] = useState(false);
 
-  const hideFab = shouldHideFab(pathname);
+  const isForm = isTransactionFormPage(pathname);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -110,27 +120,37 @@ export function AppShell({
   }, [pathname, router, addTransactionHref]);
 
   return (
-    <div className="flex min-h-screen min-w-0 overflow-x-hidden bg-background">
-      <aside className="hidden w-64 flex-col border-r border-border bg-surface lg:flex">
-        <div className="flex h-16 items-center border-b border-border px-6">
+    <div className="flex min-h-screen min-w-0 overflow-x-clip bg-background">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto bg-[#103d33] text-white lg:flex dark:bg-[#0b211c]">
+        <div className="flex h-20 shrink-0 items-center px-6">
           <Link href="/dashboard" className="text-lg font-bold tracking-tight">
-            Money<span className="text-accent">Manager</span>
+            <Brand />
           </Link>
         </div>
-        <nav className="flex-1 space-y-1 p-4">
+        <nav className="space-y-1 p-4">
           <NavLinks pathname={pathname} />
         </nav>
+        <div
+          aria-hidden
+          className="mt-auto h-[32vh] max-h-72 shrink bg-[url('/lake.webp')] bg-cover bg-center opacity-55 [mask-image:linear-gradient(transparent,black)]"
+        />
       </aside>
 
       <Sheet open={navOpen} onOpenChange={setNavOpen}>
-        <SheetContent side="left" className="w-64 p-0" showClose={false}>
+        <SheetContent
+          side="left"
+          aria-describedby={undefined}
+          className="w-72 overflow-y-auto p-0"
+          showClose={false}
+        >
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
           <div className="flex h-16 items-center justify-between border-b border-border px-6">
             <Link
               href="/dashboard"
               className="text-lg font-bold tracking-tight"
               onClick={() => setNavOpen(false)}
             >
-              Money<span className="text-accent">Manager</span>
+              <Brand />
             </Link>
             <SheetClose className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-accent">
               <X className="h-4 w-4" />
@@ -138,13 +158,17 @@ export function AppShell({
             </SheetClose>
           </div>
           <nav className="flex-1 space-y-2 p-4">
-            <NavLinks pathname={pathname} onNavigate={() => setNavOpen(false)} mobile />
+            <NavLinks
+              pathname={pathname}
+              onNavigate={() => setNavOpen(false)}
+              mobile
+            />
           </nav>
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md lg:px-6">
+        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-2 border-b bg-surface px-3 lg:min-h-20 lg:px-8">
           <div className="flex items-center gap-2 lg:hidden">
             <Button
               variant="ghost"
@@ -152,57 +176,44 @@ export function AppShell({
               onClick={() => setNavOpen(true)}
               aria-label="Open menu"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="size-5" />
             </Button>
-            <Link href="/dashboard" className="text-base font-bold">
-              Money<span className="text-accent">Manager</span>
-            </Link>
           </div>
-          <div className="hidden lg:block" />
-          <div className="flex items-center gap-2">
-            {totalBalance !== undefined && (
-              <div className="text-right">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Total
-                </p>
-                <p className="text-xl font-semibold tabular-nums text-accent">
-                  {formatAmount(totalBalance, wholeNumberFormat)}
-                </p>
-              </div>
+          {totalBalance !== undefined && (
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground">
+                Total balance
+              </p>
+              <p className="truncate text-lg font-semibold tracking-tight tabular-nums lg:text-xl">
+                {formatAmount(totalBalance, wholeNumberFormat)}
+              </p>
+            </div>
+          )}
+          <div className="flex items-center gap-2 lg:gap-4">
+            <ThemeToggle />
+            {!isForm && (
+              <Button
+                className="gap-1 rounded-xl max-lg:min-h-10 max-lg:px-3 max-lg:text-sm"
+                asChild
+              >
+                <Link href={addTransactionHref}>
+                  <Plus className="size-4" />
+                  Add<span className="max-lg:sr-only"> transaction</span>
+                </Link>
+              </Button>
             )}
-            <Button size="sm" className="max-lg:hidden gap-1.5" asChild>
-              <Link href={addTransactionHref}>
-                <Plus className="h-4 w-4" />
-                Add
-              </Link>
-            </Button>
           </div>
         </header>
 
-        <main
-          className={`min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 lg:p-6 lg:pb-6 ${hideFab ? "pb-6" : "pb-44"}`}
-        >
-          {children}
+        <main className="min-w-0 flex-1 p-4 pb-8 lg:p-8">
+          {!isForm && (
+            <div className="mb-4 empty:hidden lg:hidden">
+              <PwaInstallPrompt />
+            </div>
+          )}
+          <div className="mx-auto max-w-[1500px]">{children}</div>
         </main>
       </div>
-
-      {!hideFab && (
-        <MobileBottomBar
-          addButton={
-            <Button
-              size="lg"
-              className="h-14 gap-2 rounded-full px-8 shadow-lg"
-              aria-label="Add transaction"
-              asChild
-            >
-              <Link href={addTransactionHref}>
-                <Plus className="h-6 w-6" />
-                Add
-              </Link>
-            </Button>
-          }
-        />
-      )}
     </div>
   );
 }

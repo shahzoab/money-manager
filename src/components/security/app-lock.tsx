@@ -52,7 +52,7 @@ export function AppLockScreen({ pinHash }: AppLockScreenProps) {
               className="text-center text-2xl tracking-[0.5em]"
               autoFocus
             />
-            {error && <p className="text-center text-sm text-red-400">{error}</p>}
+            {error && <p className="text-center text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full">
               Unlock
             </Button>

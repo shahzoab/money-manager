@@ -25,7 +25,7 @@ export function EntityLabel({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full min-w-0 items-center truncate font-medium text-white",
+        "inline-flex max-w-full min-w-0 items-center truncate font-medium text-foreground",
         sizeStyles[size],
         className,
       )}

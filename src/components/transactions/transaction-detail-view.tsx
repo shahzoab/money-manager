@@ -220,7 +220,7 @@ export function TransactionDetailView({
           </Button>
           <Button
             variant="outline"
-            className="flex-1 text-red-400 hover:text-red-400"
+            className="flex-1 text-destructive hover:text-destructive"
             disabled={pending}
             onClick={() => setConfirmOpen(true)}
           >

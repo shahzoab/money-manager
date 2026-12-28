@@ -1,17 +1,36 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #0a0a0b;
-  --foreground: #fafafa;
-  --surface: #141416;
-  --surface-elevated: #1c1c1f;
-  --border: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #635bff;
-  --accent-secondary: #00d4aa;
+  --background: #f5f7f5;
+  --foreground: #172d28;
+  --surface: #ffffff;
+  --surface-elevated: #edf2ef;
+  --border: #d9e1dd;
+  --muted-foreground: #60716b;
+  --accent: #10634f;
+  --accent-secondary: #08765a;
+  --expense: #b84c30;
+  --on-accent: white;
+}
+
+.dark {
+  --background: #101816;
+  --foreground: #edf5f1;
+  --surface: #182320;
+  --surface-elevated: #22312d;
+  --border: #34443f;
+  --muted-foreground: #a2b5ae;
+  --accent: #90dbbc;
+  --accent-secondary: #72d8ab;
+  --expense: #ff9e80;
+  --on-accent: #0e3428;
 }
 
 @theme inline {
+  --color-on-accent: var(--on-accent);
+  --color-destructive: var(--expense);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
@@ -51,4 +70,16 @@ body {
 ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 3px;
+}
+
+button:enabled, [role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+.login-landscape {
+  background: url("/lake.webp") center / cover;
+}
+
+.dark .login-landscape {
+  filter: brightness(.76) saturate(.82);
 }

@@ -1,4 +1,9 @@
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ArrowLeftRight,
+  Scale,
+} from "lucide-react";
 import { formatAmount, wholeNumberFormat } from "@/lib/currency-format";
 
 type TransactionSummaryCardsProps = {
@@ -14,44 +19,46 @@ export function TransactionSummaryCards({
   transfers,
   net,
 }: TransactionSummaryCardsProps) {
+  const metrics = [
+    {
+      label: "Income",
+      value: income,
+      icon: ArrowDownLeft,
+      color: "text-accent-secondary",
+    },
+    {
+      label: "Expenses",
+      value: expenses,
+      icon: ArrowUpRight,
+      color: "text-destructive",
+    },
+    {
+      label: "Transfers",
+      value: transfers,
+      icon: ArrowLeftRight,
+      color: "text-muted-foreground",
+    },
+    {
+      label: "Net",
+      value: net,
+      icon: Scale,
+      color: net < 0 ? "text-destructive" : "text-accent",
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card className="min-w-0 border-border/60 bg-surface">
-        <CardContent className="p-5">
-          <p className="text-xs uppercase text-muted-foreground">Income</p>
-          <p className="truncate text-xl font-semibold tabular-nums text-accent-secondary">
-            {formatAmount(income, wholeNumberFormat)}
-          </p>
-        </CardContent>
-      </Card>
-      <Card className="min-w-0 border-border/60 bg-surface">
-        <CardContent className="p-5">
-          <p className="text-xs uppercase text-muted-foreground">Expenses</p>
-          <p className="truncate text-xl font-semibold tabular-nums">
-            {formatAmount(expenses, wholeNumberFormat)}
-          </p>
-        </CardContent>
-      </Card>
-      <Card className="min-w-0 border-border/60 bg-surface">
-        <CardContent className="p-5">
-          <p className="text-xs uppercase text-muted-foreground">Transfers</p>
-          <p className="truncate text-xl font-semibold tabular-nums">
-            {formatAmount(transfers, wholeNumberFormat)}
-          </p>
-        </CardContent>
-      </Card>
-      <Card className="min-w-0 border-border/60 bg-surface">
-        <CardContent className="p-5">
-          <p className="text-xs uppercase text-muted-foreground">Net</p>
-          <p
-            className={`truncate text-xl font-semibold tabular-nums ${
-              net >= 0 ? "text-accent-secondary" : "text-red-400"
-            }`}
-          >
-            {formatAmount(net, wholeNumberFormat)}
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+      {metrics.map(({ label, value, icon: Icon, color }) => (
+        <div key={label} className="min-w-0 bg-surface p-4 xl:px-6 xl:py-5">
+          <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <Icon className={`size-[18px] ${color}`} />
+            {label}
+          </dt>
+          <dd className="mt-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-2xl">
+            {formatAmount(value, wholeNumberFormat)}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

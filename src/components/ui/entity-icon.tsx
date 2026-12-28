@@ -42,7 +42,7 @@ export function EntityIcon({
       style={getEntityColorStyle(color, styles.border)}
     >
       {createElement(Icon, {
-        className: cn(styles.icon, "text-white"),
+        className: cn(styles.icon, "text-foreground"),
         "aria-hidden": true,
       })}
     </div>

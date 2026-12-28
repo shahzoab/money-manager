@@ -94,7 +94,7 @@ export function EntityActionsSheet({
             <button
               type="button"
               className={cn(
-                "flex w-full items-center gap-3 text-left text-red-400 transition-colors hover:bg-red-500/10 active:bg-red-500/10",
+                "flex w-full items-center gap-3 text-left text-destructive transition-colors hover:bg-red-500/10 active:bg-red-500/10",
                 sheetItemClass,
               )}
               onClick={handleDelete}

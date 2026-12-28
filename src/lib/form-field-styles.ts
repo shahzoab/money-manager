@@ -8,7 +8,7 @@ export const filterFieldClass = formFieldClass;
 
 export const formLabelClass = "text-sm font-medium";
 
-export const pageTitleClass = "text-xl font-bold tracking-tight lg:text-2xl";
+export const pageTitleClass = "text-2xl font-semibold tracking-[-0.04em] lg:text-3xl";
 
 export const pageSubtitleClass = "text-sm text-muted-foreground";
 

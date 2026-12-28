@@ -8,7 +8,7 @@ import { TransactionList } from "@/components/transactions/transaction-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
-import { pageTitleClass, pageSubtitleClass } from "@/lib/form-field-styles";
+import { pageTitleClass } from "@/lib/form-field-styles";
 import { PeriodSelector } from "@/components/dashboard/period-selector";
 import { AccountFilter } from "@/components/dashboard/account-filter";
 import { parsePeriodParams } from "@/lib/periods";
@@ -16,7 +16,12 @@ import { parsePeriodParams } from "@/lib/periods";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; from?: string; to?: string; account?: string }>;
+  searchParams: Promise<{
+    period?: string;
+    from?: string;
+    to?: string;
+    account?: string;
+  }>;
 }) {
   const params = await searchParams;
   const settings = await getSettings();
@@ -51,9 +56,6 @@ export default async function DashboardPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className={pageTitleClass}>Dashboard</h1>
-          <p className={pageSubtitleClass}>
-            Your financial overview
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <AccountFilter accounts={data.accounts} selected={params.account} />
@@ -68,29 +70,16 @@ export default async function DashboardPage({
         net={data.net}
       />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="border-border/60 bg-surface">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card className="min-w-0">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Top Spending Categories</CardTitle>
-            <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" asChild>
-              <Link href={chartsHref}>
-                Reports
-                <BarChart3 className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <CategoryBarChart
-              data={categoryBarData}
-              currency={chartData.baseCurrency}
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/60 bg-surface">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle>Cash Flow Trend</CardTitle>
-            <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" asChild>
+            <CardTitle>Cash flow</CardTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1 text-muted-foreground"
+              asChild
+            >
               <Link href={chartsHref}>
                 Details
                 <ArrowRight className="h-4 w-4" />
@@ -104,12 +93,40 @@ export default async function DashboardPage({
             />
           </CardContent>
         </Card>
+
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle>Top spending categories</CardTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1 text-muted-foreground"
+              asChild
+            >
+              <Link href={chartsHref}>
+                Reports
+                <BarChart3 className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <CategoryBarChart
+              data={categoryBarData}
+              currency={chartData.baseCurrency}
+            />
+          </CardContent>
+        </Card>
       </div>
 
-      <Card className="border-border/60 bg-surface">
+      <Card className="min-w-0">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle>Recent Transactions</CardTitle>
-          <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" asChild>
+          <CardTitle>Recent transactions</CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1 text-muted-foreground"
+            asChild
+          >
             <Link href={transactionsHref}>
               View all
               <ArrowRight className="h-4 w-4" />

@@ -42,7 +42,7 @@ export function EntityBadge({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full min-w-0 items-center font-medium text-white",
+        "inline-flex max-w-full min-w-0 items-center font-medium text-foreground",
         styles.container,
         className,
       )}

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { NetworkOnly, Serwist } from "serwist";
+import { NetworkFirst, NetworkOnly, Serwist } from "serwist";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -23,6 +23,10 @@ const serwist = new Serwist({
         sameOrigin && (request.mode === "navigate" || request.headers.has("RSC")),
       handler: new NetworkOnly(),
     },
+    {
+      matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname === "/manifest.webmanifest",
+      handler: new NetworkFirst({ cacheName: "install-manifest" }),
+    },
     ...defaultCache,
   ],
   fallbacks: {
@@ -41,7 +45,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title ?? "Money Manager", {
       body: data.body ?? "",
-      icon: "/icons/icon.svg",
+      icon: "/icons/manager-192.png",
       data: { url: data.url ?? "/dashboard" },
     }),
   );

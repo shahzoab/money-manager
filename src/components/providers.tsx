@@ -19,13 +19,23 @@ export function Providers({ children }: { children: React.ReactNode }) {
       defaultTheme="system"
     >
       {children}
-      <Notifications />
+      <ThemeEffects />
     </ThemeProvider>
   );
 }
 
-function Notifications() {
+function ThemeEffects() {
   const { resolvedTheme } = useTheme();
+
+  // The saved app theme can override the device preference in the initial HTML.
+  useEffect(() => {
+    if (!resolvedTheme) return;
+    const color = resolvedTheme === "dark" ? "#182320" : "#ffffff";
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.content = color;
+    });
+  }, [resolvedTheme]);
+
   return (
     <Toaster
       theme={resolvedTheme === "dark" ? "dark" : "light"}

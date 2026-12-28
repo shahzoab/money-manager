@@ -46,7 +46,7 @@ export default async function ChartsPage({
     <div className="min-w-0 max-w-full space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className={pageTitleClass}>Charts & Reports</h1>
+          <h1 className={pageTitleClass}>Reports</h1>
           <p className={pageSubtitleClass}>
             Analyze your spending patterns
           </p>

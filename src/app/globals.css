@@ -47,8 +47,11 @@
   border-color: var(--border);
 }
 
-body {
+html, body {
   background: var(--background);
+}
+
+body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;

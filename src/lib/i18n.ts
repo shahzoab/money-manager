@@ -4,7 +4,7 @@ export const translations = {
     dashboard: "Dashboard",
     transactions: "Transactions",
     accounts: "Accounts",
-    charts: "Charts",
+    charts: "Reports",
     recurring: "Recurring",
     categories: "Categories",
     settings: "Settings",

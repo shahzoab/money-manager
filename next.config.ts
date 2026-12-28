@@ -5,6 +5,8 @@ const withSerwist = withSerwistInit({
   reloadOnOnline: false,
   swSrc: "src/app/sw.ts",
   swDest: "public/sw.js",
+  // Fetch install metadata through the network-first route in sw.ts.
+  globPublicPatterns: ["**/!(manifest.webmanifest)"],
   // Refresh the static fallback with the chunks it references on every build.
   manifestTransforms: [
     async (entries) => ({

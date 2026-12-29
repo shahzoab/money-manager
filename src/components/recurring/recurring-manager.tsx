@@ -10,6 +10,7 @@ import { getTransactionAccounts } from "@/actions/accounts";
 import { getCategories } from "@/actions/categories";
 import { getCommentSuggestions } from "@/actions/transactions";
 import { AutocompleteInput } from "@/components/ui/autocomplete-input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -376,7 +377,7 @@ export function RecurringManager({
                   <Label htmlFor="recurring-amount" className="sr-only">
                     Amount
                   </Label>
-                  <div className="flex w-full items-center justify-center gap-1">
+                  <div className="@container flex w-full items-center justify-center gap-1">
                     {typeStyles.prefix ? (
                       <span
                         className={cn(
@@ -387,15 +388,12 @@ export function RecurringManager({
                         {typeStyles.prefix}
                       </span>
                     ) : null}
-                    <Input
+                    <AmountInput
+                      prominent
                       id="recurring-amount"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      inputMode="decimal"
                       value={form.amount}
-                      onChange={(event) =>
-                        setForm({ ...form, amount: event.target.value })
+                      onValueChange={(value) =>
+                        setForm({ ...form, amount: value })
                       }
                       placeholder="0.00"
                       className={cn(

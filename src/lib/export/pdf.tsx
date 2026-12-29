@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/currency-format";
 import React from "react";
 import {
   Document,
@@ -38,14 +39,14 @@ function ReportDocument({ data }: { data: PdfData }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Summary</Text>
           <Text style={styles.kpi}>
-            Balance: {data.currency} {data.totalBalance.toFixed(2)}
+            Balance: {data.currency} {formatAmount(data.totalBalance)}
           </Text>
           <View style={styles.row}>
-            <Text style={styles.value}>Income: {data.income.toFixed(2)}</Text>
-            <Text style={styles.value}>Expenses: {data.expenses.toFixed(2)}</Text>
+            <Text style={styles.value}>Income: {formatAmount(data.income)}</Text>
+            <Text style={styles.value}>Expenses: {formatAmount(data.expenses)}</Text>
           </View>
           <Text style={styles.value}>
-            Net: {(data.income - data.expenses).toFixed(2)}
+            Net: {formatAmount(data.income - data.expenses)}
           </Text>
         </View>
 
@@ -55,7 +56,7 @@ function ReportDocument({ data }: { data: PdfData }) {
             <View key={cat.name} style={styles.row}>
               <Text style={styles.value}>{cat.name}</Text>
               <Text style={styles.value}>
-                {data.currency} {cat.amount.toFixed(2)}
+                {data.currency} {formatAmount(cat.amount)}
               </Text>
             </View>
           ))}

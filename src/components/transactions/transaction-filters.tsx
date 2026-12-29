@@ -24,7 +24,6 @@ const typeOptions = [
   { value: "all", label: "All types" },
   { value: "income", label: "Income" },
   { value: "expense", label: "Expense" },
-  { value: "net", label: "Net (income and expenses)" },
   { value: "transfer", label: "Transfer" },
 ];
 
@@ -53,6 +52,8 @@ export function TransactionFilters({
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedType = searchParams.get("type") ?? undefined;
+  // The Net card opens a combined view, separate from the selectable transaction types.
+  const combined = selectedType === "net";
 
   const mobile = useIsMobile();
   const [expanded, setExpanded] = useState<boolean>();
@@ -72,9 +73,9 @@ export function TransactionFilters({
   const selections = [
     {
       key: "type",
-      label: typeOptions.find(
-        (o) => o.value === selectedType && o.value !== "all",
-      )?.label,
+      label: combined
+        ? "Income + expenses"
+        : typeOptions.find((o) => o.value === selectedType && o.value !== "all")?.label,
     },
     {
       key: "account",
@@ -96,7 +97,7 @@ export function TransactionFilters({
     params.delete("page");
     if (value) params.set(key, value);
     else params.delete(key);
-    if (key === "type" && value && value !== "net") {
+    if (key === "type" && value) {
       const category = categories.find((c) => c.id === params.get("category"));
       if (category?.type.toLowerCase() !== value) params.delete("category");
     }
@@ -186,12 +187,12 @@ export function TransactionFilters({
       >
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:min-w-0 max-lg:[&_button]:min-h-12 max-lg:[&_button]:px-3 max-lg:[&_button]:text-sm">
           <PickerField
-            value={searchParams.get("type") ?? "all"}
+            value={combined ? "" : selectedType ?? "all"}
             onValueChange={(v) => update("type", v === "all" ? "" : v)}
             options={typeOptions}
-            placeholder="All types"
+            placeholder={combined ? "Income + expenses" : "All types"}
             title="Filter by type"
-            triggerClassName="w-full sm:w-[140px]"
+            triggerClassName={combined ? "w-full sm:w-[190px]" : "w-full sm:w-[140px]"}
           />
           <AccountFilter
             accounts={accounts}
@@ -207,7 +208,7 @@ export function TransactionFilters({
             options={sortOptions}
             placeholder="Sort by Date"
             title="Sort transactions"
-            triggerClassName="w-full sm:w-[140px]"
+            triggerClassName={combined ? "w-full sm:w-[190px]" : "w-full sm:w-[140px]"}
           />
           <div className="col-span-2 sm:w-auto">
             <PeriodSelector period={period} />

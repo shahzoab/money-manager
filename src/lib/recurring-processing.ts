@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/currency-format";
 import {
   addDays,
   addMonths,
@@ -123,7 +124,7 @@ export async function processDueRecurringPaymentsForUser(userId?: string) {
       affectedUserIds.add(payment.userId);
       const pushResult = await sendPushNotificationToUser(payment.userId, {
         title: payment.comment?.trim() || "Recurring payment due",
-        body: amount.toFixed(2),
+        body: formatAmount(amount),
         url: "/recurring",
       });
 
@@ -185,7 +186,7 @@ export async function processDueRecurringPaymentsForUser(userId?: string) {
     affectedUserIds.add(payment.userId);
     const pushResult = await sendPushNotificationToUser(payment.userId, {
       title: payment.comment?.trim() || "Recurring payment processed",
-      body: amount.toFixed(2),
+      body: formatAmount(amount),
       url: `/transactions/${transaction.id}`,
     });
 

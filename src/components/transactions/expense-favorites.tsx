@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatAmount } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 import { getLucideIcon } from "@/lib/icon-map";
 import {
@@ -173,7 +174,7 @@ export function ExpenseFavorites({
                   {!resolved
                     ? "Unavailable"
                     : f.amount
-                      ? `${f.currency} ${Number(f.amount).toLocaleString("en-US")}`
+                      ? `${f.currency} ${formatAmount(Number(f.amount))}`
                       : "Any amount"}
                 </span>
               </button>
@@ -238,7 +239,7 @@ export function ExpenseFavorites({
                     onChange={(e) => setIncludeAmount(e.target.checked)}
                     className="size-4 accent-accent"
                   />
-                  Remember amount ({draft.currency} {draft.amount})
+                  Remember amount ({draft.currency} {formatAmount(Number(draft.amount))})
                 </label>
               )}
               <Button
@@ -261,7 +262,7 @@ export function ExpenseFavorites({
                     <p className="text-sm text-muted-foreground">
                       {resolveFavorite(f, accounts, categories)?.account.name ??
                         "Unavailable"}{" "}
-                      · {f.amount ? f.currency + " " + f.amount : "Any amount"}
+                      · {f.amount ? f.currency + " " + formatAmount(Number(f.amount)) : "Any amount"}
                     </p>
                   </div>
                   <Button

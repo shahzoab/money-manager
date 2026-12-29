@@ -6,7 +6,7 @@ import { OfflineQueuePanel } from "@/components/offline/offline-queue-panel";
 import { AppLockProvider } from "@/components/security/app-lock";
 import { AddTransactionForm } from "@/components/transactions/add-transaction-form";
 import { Button } from "@/components/ui/button";
-import { formatMoney } from "@/lib/currency-format";
+import { formatAmount, formatMoney } from "@/lib/currency-format";
 import { getOfflineSnapshot } from "@/lib/offline-data";
 
 type Snapshot = Awaited<ReturnType<typeof getOfflineSnapshot>>;
@@ -91,7 +91,7 @@ export default function OfflinePage() {
                         {new Date(tx.date).toLocaleDateString()} · {tx.type}
                       </p>
                     </div>
-                    <span>{account ? formatMoney(tx.amount, account.currency) : tx.amount}</span>
+                    <span>{account ? formatMoney(tx.amount, account.currency) : formatAmount(tx.amount)}</span>
                   </div>
                 );
               })}

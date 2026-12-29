@@ -5,6 +5,8 @@ import { Plus, ArrowUpDown } from "lucide-react";
 import { CategoryType } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { formatAmount } from "@/lib/currency-format";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -62,11 +64,11 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
     type: CategoryType.EXPENSE as CategoryType,
     icon: "tag",
     color: "#635BFF",
-    monthlyLimit: undefined as number | undefined,
+    monthlyLimit: "",
   });
 
   function resetForm() {
-    setForm({ name: "", type: CategoryType.EXPENSE, icon: "tag", color: "#635BFF", monthlyLimit: undefined });
+    setForm({ name: "", type: CategoryType.EXPENSE, icon: "tag", color: "#635BFF", monthlyLimit: "" });
     setEditing(null);
   }
 
@@ -85,13 +87,14 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const data = { ...form, monthlyLimit: form.monthlyLimit ? Number(form.monthlyLimit) : undefined };
     startTransition(async () => {
       try {
         if (editing) {
-          await updateCategory(editing.id, form);
+          await updateCategory(editing.id, data);
           toast.success("Category updated");
         } else {
-          await createCategory(form);
+          await createCategory(data);
           toast.success("Category created");
         }
         setOpen(false);
@@ -110,7 +113,7 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
       type: cat.type,
       icon: cat.icon,
       color: cat.color,
-      monthlyLimit: cat.monthlyLimit ?? undefined,
+      monthlyLimit: cat.monthlyLimit?.toString() ?? "",
     });
     setOpen(true);
   }
@@ -139,7 +142,7 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
                 </EntityBadge>
                 {cat.monthlyLimit && (
                   <p className="text-xs text-muted-foreground">
-                    Limit: {cat.monthlyLimit}
+                    Limit: {formatAmount(cat.monthlyLimit)}
                   </p>
                 )}
               </div>
@@ -213,12 +216,10 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
               </div>
               <div className="space-y-2">
                 <Label>Monthly Limit (optional)</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={form.monthlyLimit ?? ""}
-                  onChange={(e) =>
-                    setForm({ ...form, monthlyLimit: e.target.value ? parseFloat(e.target.value) : undefined })
+                <AmountInput
+                  value={form.monthlyLimit}
+                  onValueChange={(value) =>
+                    setForm({ ...form, monthlyLimit: value })
                   }
                 />
               </div>

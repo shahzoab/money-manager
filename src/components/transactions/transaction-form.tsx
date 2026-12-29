@@ -8,6 +8,8 @@ import { Camera, X } from "lucide-react";
 import { TransactionType } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { AutocompleteInput } from "@/components/ui/autocomplete-input";
+import { formatAmount } from "@/lib/currency-format";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PickerField } from "@/components/ui/picker-field";
@@ -506,18 +508,15 @@ export function TransactionForm({
                 <Label htmlFor="amount" className="mb-2 block text-sm text-muted-foreground">
                   Amount ({fromAccount?.currency})
                 </Label>
-                <div className="flex w-full items-center justify-center gap-1">
-                  <Input
+                <div className="@container flex w-full items-center justify-center gap-1">
+                  <AmountInput
+                    prominent
                     ref={amountInputRef}
                     id="amount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    inputMode="decimal"
                     value={amount}
-                    onChange={(e) => {
+                    onValueChange={(value) => {
                       setLastEditedAmountField("from");
-                      setAmount(e.target.value);
+                      setAmount(value);
                     }}
                     placeholder="0.00"
                     className={cn(
@@ -532,17 +531,13 @@ export function TransactionForm({
                 <Label htmlFor="toAmount" className="mb-2 block text-sm text-muted-foreground">
                   Received ({toAccount?.currency})
                 </Label>
-                <div className="flex w-full items-center justify-center gap-1">
-                  <Input
+                <div className="@container flex w-full items-center justify-center gap-1">
+                  <AmountInput
+                    prominent
                     id="toAmount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    inputMode="decimal"
                     value={toAmount}
-                    onChange={(e) => {
+                    onValueChange={(nextToAmount) => {
                       setLastEditedAmountField("to");
-                      const nextToAmount = e.target.value;
                       setToAmount(nextToAmount);
                       const numAmount = parseFloat(amount);
                       const numToAmount = parseFloat(nextToAmount);
@@ -565,7 +560,7 @@ export function TransactionForm({
                 <p className="text-xs text-muted-foreground">
                   {converting
                     ? "Updating rate..."
-                    : `1 ${fromAccount.currency} = ${transferRate.toFixed(4)} ${toAccount.currency}`}
+                    : `1 ${fromAccount.currency} = ${formatAmount(transferRate, { fractionDigits: 4 })} ${toAccount.currency}`}
                 </p>
               ) : null}
             </div>
@@ -574,21 +569,18 @@ export function TransactionForm({
               <Label htmlFor="amount" className="sr-only">
                 Amount
               </Label>
-              <div className="flex w-full items-center justify-center gap-1">
+              <div className="@container flex w-full items-center justify-center gap-1">
                 {typeStyles.prefix ? (
                   <span className={cn("shrink-0 text-3xl font-semibold tabular-nums", typeStyles.amount)}>
                     {typeStyles.prefix}
                   </span>
                 ) : null}
-                <Input
+                <AmountInput
+                  prominent
                   ref={amountInputRef}
                   id="amount"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onValueChange={setAmount}
                   placeholder="0.00"
                   className={cn(
                     "h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-4xl font-bold tabular-nums shadow-none focus-visible:ring-0 sm:text-5xl lg:h-auto lg:text-5xl",

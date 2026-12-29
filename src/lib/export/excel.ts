@@ -32,7 +32,7 @@ export async function generateExcelExport(userId: string): Promise<Buffer> {
   const expenseSheet = workbook.addWorksheet("Expenses");
   expenseSheet.columns = [
     { header: "Date", key: "date", width: 15 },
-    { header: "Amount", key: "amount", width: 12 },
+    { header: "Amount", key: "amount", width: 20, style: { numFmt: "#,##0.00##" } },
     { header: "Currency", key: "currency", width: 10 },
     { header: "Category", key: "category", width: 20 },
     { header: "Account", key: "account", width: 20 },
@@ -65,7 +65,7 @@ export async function generateExcelExport(userId: string): Promise<Buffer> {
   const transferSheet = workbook.addWorksheet("Transfers");
   transferSheet.columns = [
     { header: "Date", key: "date", width: 15 },
-    { header: "Amount", key: "amount", width: 12 },
+    { header: "Amount", key: "amount", width: 20, style: { numFmt: "#,##0.00##" } },
     { header: "Currency", key: "currency", width: 10 },
     { header: "From Account", key: "fromAccount", width: 20 },
     { header: "To Account", key: "toAccount", width: 20 },
@@ -86,7 +86,7 @@ export async function generateExcelExport(userId: string): Promise<Buffer> {
   accountSheet.columns = [
     { header: "Name", key: "name", width: 20 },
     { header: "Currency", key: "currency", width: 10 },
-    { header: "Starting Balance", key: "starting", width: 15 },
+    { header: "Starting Balance", key: "starting", width: 20, style: { numFmt: "#,##0.00##" } },
     { header: "Hidden", key: "hidden", width: 10 },
   ];
   for (const acc of accounts) {

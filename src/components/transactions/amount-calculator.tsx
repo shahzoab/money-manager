@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NumberFormatBase, numericFormatter } from "react-number-format";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export function AmountCalculator({ onResult }: AmountCalculatorProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="icon">
+        <Button type="button" variant="outline" size="icon" aria-label="Calculator">
           <Calculator className="h-4 w-4" />
         </Button>
       </DialogTrigger>
@@ -47,9 +48,17 @@ export function AmountCalculator({ onResult }: AmountCalculatorProps) {
         <DialogHeader>
           <DialogTitle>Calculator</DialogTitle>
         </DialogHeader>
-        <Input
+        <NumberFormatBase
+          customInput={Input}
           value={expression}
-          onChange={(e) => setExpression(e.target.value)}
+          valueIsNumericString
+          format={(raw) =>
+            raw.replace(/\d*\.\d*|\d+/g, (n) => numericFormatter(n, { thousandSeparator: "," }))
+          }
+          removeFormatting={(text) => text.replace(/[^0-9+\-*/().]/g, "")}
+          isValidInputCharacter={(char) => /[0-9+\-*/().]/.test(char)}
+          getCaretBoundary={(text) => Array(text.length + 1).fill(true)}
+          onValueChange={({ value }) => setExpression(value)}
           className="text-right text-xl tabular-nums"
           placeholder="0"
         />

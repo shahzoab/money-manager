@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Plus, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -320,11 +321,10 @@ export function AccountsManager({
               ) : (
                 <div className="space-y-2">
                   <Label>Starting Balance</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
+                  <AmountInput
+                    allowNegative
                     value={form.startingBalance}
-                    onChange={(e) => setForm({ ...form, startingBalance: e.target.value })}
+                    onValueChange={(value) => setForm({ ...form, startingBalance: value })}
                   />
                 </div>
               )}
@@ -366,11 +366,10 @@ export function AccountsManager({
                   </div>
                   <div className="space-y-2">
                     <Label>Target balance</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
+                    <AmountInput
+                      allowNegative
                       value={reconcileTarget}
-                      onChange={(e) => setReconcileTarget(e.target.value)}
+                      onValueChange={setReconcileTarget}
                     />
                   </div>
                   <div className="space-y-2">

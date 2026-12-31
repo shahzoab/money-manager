@@ -15,35 +15,34 @@ import { parsePeriodParams } from "@/lib/periods";
 export default async function ChartsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; from?: string; to?: string; account?: string }>;
+  searchParams: Promise<{ period?: string; unit?: string; from?: string; to?: string; account?: string }>;
 }) {
   const params = await searchParams;
   const settings = await getSettings();
-  const { period, from, to } = parsePeriodParams(params, settings);
+  const { period, picker, selection } = parsePeriodParams(params, settings);
 
   const [accounts, chartData] = await Promise.all([
     getTransactionAccounts(),
     getChartData({
       compare: true,
-      period,
+      selection,
       accountId: params.account,
-      customFrom: from,
-      customTo: to,
     }),
   ]);
 
   const { range, summary } = chartData;
+  const monthly = selection.unit === "month" || period === "month" || period === "prev_month";
+  const annual = selection.unit === "year" || period === "year" || period === "prev_year";
   const comparison =
     range &&
-    (period === "month" || period === "prev_month"
+    (monthly
       ? format(range.from, "MMMM yyyy")
-      : period === "year" || period === "prev_year"
+      : annual
         ? format(range.from, "yyyy")
-        : period === "day"
+        : period === "day" || period === "yesterday"
           ? format(range.from, "MMM d, yyyy")
           : `${format(range.from, "MMM d, yyyy")} – ${format(range.to, "MMM d, yyyy")}`);
   const filterAccounts = accounts.filter((a) => !a.isHidden);
-  const annual = period === "year" || period === "prev_year";
   const rows = [...chartData.categoryChart];
   if (chartData.uncategorized > 0) {
     rows.push({
@@ -60,7 +59,7 @@ export default async function ChartsPage({
   const categories = rows.map((category) => ({
     ...category,
     limit: annual && category.limit ? category.limit * 12 : category.limit,
-    href: getReportCategoryHref(category.id, { ...params, period }),
+    href: getReportCategoryHref(category.id, { ...params, ...selection }),
   }));
 
   return (
@@ -80,7 +79,7 @@ export default async function ChartsPage({
         >
           <ChartsFilters
             accounts={filterAccounts}
-            period={period}
+            picker={picker}
             selectedAccount={params.account}
           />
         </Suspense>
@@ -89,7 +88,7 @@ export default async function ChartsPage({
       <ReportSummary
         summary={summary}
         previous={chartData.previous}
-        links={getSummaryLinks({ ...params, period })}
+        links={getSummaryLinks({ ...params, ...selection })}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -127,7 +126,7 @@ export default async function ChartsPage({
           <CardHeader>
             <CardTitle>Budget limits</CardTitle>
             {annual && <p className="text-xs text-muted-foreground">Monthly limits × 12</p>}
-            {!annual && period !== "month" && period !== "prev_month" && (
+            {!annual && !monthly && (
               <p className="text-xs text-muted-foreground">
                 Selected spending against one month’s limits
               </p>

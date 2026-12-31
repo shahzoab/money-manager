@@ -17,6 +17,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{
     period?: string;
+    unit?: string;
     from?: string;
     to?: string;
     account?: string;
@@ -24,27 +25,22 @@ export default async function DashboardPage({
 }) {
   const params = await searchParams;
   const settings = await getSettings();
-  const { period, from, to } = parsePeriodParams(params, settings);
+  const { picker, selection } = parsePeriodParams(params, settings);
   const dataOptions = {
-    period,
+    selection,
     accountId: params.account,
-    customFrom: from,
-    customTo: to,
   };
   const [data, chartData] = await Promise.all([
     getDashboardData(dataOptions),
     getChartData({ ...dataOptions, includeTrend: false }),
   ]);
 
-  const transactionsQuery = new URLSearchParams();
-  transactionsQuery.set("period", data.period);
+  const transactionsQuery = new URLSearchParams(selection);
   if (params.account) transactionsQuery.set("account", params.account);
-  if (params.from) transactionsQuery.set("from", params.from);
-  if (params.to) transactionsQuery.set("to", params.to);
   const transactionsHref = `/transactions?${transactionsQuery.toString()}`;
   const chartsHref = `/charts?${transactionsQuery.toString()}`;
   const categoryBarData = chartData.categoryChart.slice(0, 5).map((c) => ({
-    href: getReportCategoryHref(c.id, { ...params, period }),
+    href: getReportCategoryHref(c.id, { ...params, ...selection }),
     name: c.name,
     color: c.color,
     icon: c.icon,
@@ -57,7 +53,7 @@ export default async function DashboardPage({
         <div>
           <h1 className={pageTitleClass}>Dashboard</h1>
         </div>
-        <ChartsFilters accounts={data.accounts} selectedAccount={params.account} period={data.period} />
+        <ChartsFilters accounts={data.accounts} selectedAccount={params.account} picker={picker} />
       </div>
 
       <TransactionSummaryCards

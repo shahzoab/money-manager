@@ -28,7 +28,7 @@ export async function GET(
       getChartData(),
     ]);
     const buffer = await generatePdfExport({
-      period: data.period,
+      period: data.periodLabel,
       totalBalance: data.totalBalance,
       income: data.income,
       expenses: data.expenses,

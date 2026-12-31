@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { PeriodSelector } from "@/components/dashboard/period-selector";
+import type { PickerValue } from "@/lib/periods";
 import { signOut } from "@/lib/auth-client";
 import { offlineDb } from "@/lib/offline-db";
 import {
@@ -43,13 +45,6 @@ const firstDayOfWeekOptions = [
   { value: "6", label: "Saturday" },
 ];
 
-const homePeriodOptions = [
-  { value: "day", label: "Day" },
-  { value: "week", label: "Week" },
-  { value: "month", label: "Month" },
-  { value: "year", label: "Year" },
-];
-
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -88,6 +83,7 @@ type Settings = {
 type Tag = { id: string; name: string; color: string };
 
 export function SettingsPanel({
+  picker,
   user,
   settings,
   tags,
@@ -95,6 +91,7 @@ export function SettingsPanel({
 }: {
   user: { id: string; name: string; email: string; image?: string | null };
   settings: Settings;
+  picker: PickerValue;
   tags: Tag[];
   categories: { id: string; name: string; type: string }[];
 }) {
@@ -278,13 +275,8 @@ export function SettingsPanel({
           </div>
           <div className="space-y-2">
             <Label>Home Period</Label>
-            <PickerField
-              value={settings?.homePeriod ?? "month"}
-              onValueChange={(v) => saveSettings({ homePeriod: v })}
-              options={homePeriodOptions}
-              placeholder="Select period"
-              title="Home period"
-            />
+            <PeriodSelector value={picker} settings />
+            <p className="text-xs text-muted-foreground">Shared with Dashboard, Charts, and Transactions. Your last selection is saved automatically.</p>
           </div>
         </CardContent>
       </Card>

@@ -3,13 +3,12 @@
 import type { PickerAccount } from "@/components/accounts/account-picker";
 import { useEffect, useRef, useState } from "react";
 import {
-  CalendarDays,
   ChevronDown,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { getPeriodLabel, type Period } from "@/lib/periods";
+import type { PickerValue } from "@/lib/periods";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -43,11 +42,11 @@ type Category = {
 export function TransactionFilters({
   accounts,
   categories,
-  period,
+  picker,
 }: {
   accounts: PickerAccount[];
   categories: Category[];
-  period: Period;
+  picker: PickerValue;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -154,18 +153,9 @@ export function TransactionFilters({
       </div>
       {!open && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="flex min-h-8 items-center gap-1.5 font-medium text-accent"
-          >
-            <CalendarDays className="size-4" />
-            {period === "custom" &&
-            searchParams.has("from") &&
-            searchParams.has("to")
-              ? `${searchParams.get("from")} – ${searchParams.get("to")}`
-              : getPeriodLabel(period)}
-          </button>
+          <div className="w-full sm:w-auto sm:min-w-56">
+            <PeriodSelector value={picker} />
+          </div>
           {selections.map(({ key, label }) => (
             <button
               key={key}
@@ -185,7 +175,7 @@ export function TransactionFilters({
         hidden={!open}
         className="rounded-2xl border bg-surface p-3"
       >
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:min-w-0 max-lg:[&_button]:min-h-12 max-lg:[&_button]:px-3 max-lg:[&_button]:text-sm">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:min-w-0 max-lg:[&>button]:min-h-12 max-lg:[&>button]:px-3 max-lg:[&>button]:text-sm">
           <PickerField
             value={combined ? "" : selectedType ?? "all"}
             onValueChange={(v) => update("type", v === "all" ? "" : v)}
@@ -211,7 +201,7 @@ export function TransactionFilters({
             triggerClassName={combined ? "w-full sm:w-[190px]" : "w-full sm:w-[140px]"}
           />
           <div className="col-span-2 sm:w-auto">
-            <PeriodSelector period={period} />
+            <PeriodSelector value={picker} />
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between border-t pt-2 text-sm font-medium">

@@ -1,3 +1,4 @@
+import { parsePeriodParams } from "@/lib/periods";
 import { getCategories } from "@/actions/categories";
 import { getSession } from "@/lib/auth-server";
 import { getSettings, getTags } from "@/actions/recurring";
@@ -21,6 +22,7 @@ export default async function SettingsPage() {
         </p>
       </div>
       <SettingsPanel
+        picker={parsePeriodParams({}, settings).picker}
         user={session!.user}
         settings={settings}
         tags={tags}

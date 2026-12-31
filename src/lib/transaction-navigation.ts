@@ -47,8 +47,9 @@ export function getDuplicateTransactionHref(id: string, returnTo?: string): stri
 
 export function getReportCategoryHref(
   category: string,
-  { period, account, from, to }: {
+  { period, account, from, to, unit }: {
     period: string;
+    unit?: string;
     account?: string;
     from?: string;
     to?: string;
@@ -57,6 +58,7 @@ export function getReportCategoryHref(
   const params = new URLSearchParams({ category, type: "expense", period });
   if (account) params.set("account", account);
   if (period === "custom") {
+    if (unit) params.set("unit", unit);
     if (from) params.set("from", from);
     if (to) params.set("to", to);
   }
@@ -64,6 +66,7 @@ export function getReportCategoryHref(
 }
 
 export function getSummaryLinks(filters: {
+  unit?: string;
   period: string;
   account?: string;
   from?: string;
@@ -80,6 +83,7 @@ export function getSummaryLinks(filters: {
     if (value) params.set(key, value);
   }
   if (filters.period === "custom") {
+    if (filters.unit) params.set("unit", filters.unit);
     if (filters.from) params.set("from", filters.from);
     if (filters.to) params.set("to", filters.to);
   }

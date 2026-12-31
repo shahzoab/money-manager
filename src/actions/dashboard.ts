@@ -1,7 +1,7 @@
 "use server";
 
 import { requireSession } from "@/lib/auth-server";
-import { getPeriodRange, type Period } from "@/lib/periods";
+import { parsePeriodParams, selectionLabel, type Selection } from "@/lib/periods";
 import {
   getTotalBalanceInCurrency,
   getUserAccountBalances,
@@ -15,25 +15,15 @@ import { cashFlow, previousRange, reportTotals } from "@/lib/reporting";
 import { summarizeTransactions } from "@/lib/dashboard-aggregation";
 
 export async function getDashboardData(options?: {
-  period?: Period;
+  selection?: Selection;
   accountId?: string;
-  customFrom?: Date;
-  customTo?: Date;
 }) {
   const session = await requireSession();
   const userId = session.user.id;
 
   const settings = await loadUserSettings(userId);
   const baseCurrency = settings?.defaultCurrency ?? "USD";
-  const period = (options?.period ?? settings?.homePeriod ?? "month") as Period;
-  const weekStartsOn = (settings?.firstDayOfWeek ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-
-  const { from, to } = getPeriodRange(
-    period,
-    options?.customFrom,
-    options?.customTo,
-    weekStartsOn,
-  );
+  const { period, from, to, picker } = parsePeriodParams(options?.selection ?? {}, settings);
 
   const [totalBalance, transactions, accounts] = await Promise.all([
     getTotalBalanceInCurrency(userId, baseCurrency),
@@ -56,6 +46,7 @@ export async function getDashboardData(options?: {
     net: summary.net,
     baseCurrency,
     period,
+    periodLabel: selectionLabel(picker),
     transactions: transactions.slice(0, 20),
     accounts: accounts.filter((account) => !account.isHidden),
     settings,
@@ -65,24 +56,15 @@ export async function getDashboardData(options?: {
 export async function getChartData(options?: {
   compare?: boolean;
   includeTrend?: boolean;
-  period?: Period;
+  selection?: Selection;
   accountId?: string;
-  customFrom?: Date;
-  customTo?: Date;
 }) {
   const session = await requireSession();
   const userId = session.user.id;
   const settings = await loadUserSettings(userId);
-  const period = (options?.period ?? "month") as Period;
-  const weekStartsOn = (settings?.firstDayOfWeek ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  const { from, to } = getPeriodRange(
-    period,
-    options?.customFrom,
-    options?.customTo,
-    weekStartsOn,
-  );
+  const { period, from, to, picker } = parsePeriodParams(options?.selection ?? {}, settings);
 
-  const range = options?.compare ? previousRange(period, { from, to }) : null;
+  const range = options?.compare ? previousRange(picker.unit ?? period, { from, to }) : null;
   const load = (start?: Date, end?: Date) => loadPeriodTransactions(
     userId, start?.toISOString() ?? "", end?.toISOString() ?? "", options?.accountId ?? "",
   );

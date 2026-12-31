@@ -35,6 +35,7 @@ export default async function TransactionsPage({
     account?: string;
     category?: string;
     period?: string;
+    unit?: string;
     from?: string;
     to?: string;
     page?: string;
@@ -43,7 +44,7 @@ export default async function TransactionsPage({
 }) {
   const params = await searchParams;
   const settings = await getSettings();
-  const { period, from, to } = parsePeriodParams(params, settings);
+  const { period, from, to, picker, selection } = parsePeriodParams(params, settings);
   const type = parseTransactionTypeParam(params.type);
   const pageSize = parsePageSize(params.perPage);
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
@@ -85,7 +86,7 @@ export default async function TransactionsPage({
         categories={[...categories, {
           id: UNCATEGORIZED, name: "Uncategorized", type: "EXPENSE", color: "#83918d", icon: "tag",
         }]}
-        period={period}
+        picker={picker}
       />
 
       <TransactionSummaryCards
@@ -95,7 +96,7 @@ export default async function TransactionsPage({
         net={summary.net}
         links={getSummaryLinks({
           ...params,
-          period,
+          ...selection,
           categoryType: params.category === UNCATEGORIZED
             ? "EXPENSE"
             : categories.find((category) => category.id === params.category)?.type,
@@ -110,11 +111,11 @@ export default async function TransactionsPage({
         </CardHeader>
         <CardContent className="p-0 pb-2">
           <TransactionListWithOffline
-            key={`${period}-${params.from ?? ""}-${params.to ?? ""}-${params.account ?? "all"}-${params.type ?? "all"}-${params.category ?? "all"}-${params.search ?? ""}-${params.sort ?? "date"}-${page}-${pageSize}`}
+            key={`${period}-${selection.from ?? ""}-${selection.to ?? ""}-${params.account ?? "all"}-${params.type ?? "all"}-${params.category ?? "all"}-${params.search ?? ""}-${params.sort ?? "date"}-${page}-${pageSize}`}
             filters={filters}
             transactions={transactions}
             currency={baseCurrency}
-            showYear={period === "year" || period === "prev_year" || period === "all"}
+            showYear={period === "year" || period === "prev_year" || period === "all" || period === "custom"}
           />
           <TransactionPagination
             page={page}
@@ -127,9 +128,7 @@ export default async function TransactionsPage({
               type: params.type,
               account: params.account,
               category: params.category,
-              period: params.period,
-              from: params.from,
-              to: params.to,
+              ...selection,
               perPage: params.perPage,
             }}
           />

@@ -75,6 +75,10 @@ type Settings = {
   roundingMode: RoundingMode;
   firstDayOfWeek: number;
   financialWeekStart: number;
+  useLastAccount: boolean;
+  useLastCategory: boolean;
+  defaultExpenseCategoryId: string | null;
+  defaultIncomeCategoryId: string | null;
   homePeriod: string;
   appLockEnabled: boolean;
   appLockHash: string | null;
@@ -87,10 +91,12 @@ export function SettingsPanel({
   user,
   settings,
   tags,
+  categories,
 }: {
   user: { id: string; name: string; email: string; image?: string | null };
   settings: Settings;
   tags: Tag[];
+  categories: { id: string; name: string; type: string }[];
 }) {
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(user.name);
@@ -280,6 +286,52 @@ export function SettingsPanel({
               title="Home period"
             />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 bg-surface">
+        <CardHeader>
+          <CardTitle>New Transactions</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {([
+            ["EXPENSE", "defaultExpenseCategoryId", "Default expense category"],
+            ["INCOME", "defaultIncomeCategoryId", "Default income category"],
+          ] as const).map(([type, key, label]) => {
+            const options = categories.filter((c) => c.type === type)
+              .map((c) => ({ value: c.id, label: c.name }));
+            return (
+              <div key={key} className="space-y-2">
+                <Label>{label}</Label>
+                <PickerField
+                  value={options.find((o) => o.value === settings?.[key])?.value ?? "none"}
+                  onValueChange={(value) => saveSettings({ [key]: value === "none" ? null : value })}
+                  options={[{ value: "none", label: "None" }, ...options]}
+                  placeholder="None"
+                  title={label}
+                  disabled={pending}
+                />
+              </div>
+            );
+          })}
+          {([
+            ["useLastAccount", "Use last account"],
+            ["useLastCategory", "Use last category"],
+          ] as const).map(([key, label]) => (
+            <div key={key} className="flex items-center justify-between gap-3">
+              <Label htmlFor={key}>{label}</Label>
+              <Switch
+                id={key}
+                checked={settings?.[key] ?? false}
+                onCheckedChange={(checked) => saveSettings({ [key]: checked })}
+                disabled={pending}
+              />
+            </div>
+          ))}
+          <p className="text-sm text-muted-foreground">
+            Each switch uses your most recently saved selection for that transaction
+            type. If it’s unavailable, your default applies.
+          </p>
         </CardContent>
       </Card>
 

@@ -1,9 +1,11 @@
 "use client";
 
+import type { TransactionDefaults } from "@/lib/transaction-defaults";
 import { useEffect } from "react";
 import { offlineDb } from "@/lib/offline-db";
 
 type OfflineSyncProps = {
+  defaults: TransactionDefaults;
   userId: string;
   expiresAt: number;
   pinHash: string | null;
@@ -40,6 +42,7 @@ type OfflineSyncProps = {
 };
 
 export function OfflineSync({
+  defaults,
   userId,
   expiresAt,
   pinHash,
@@ -56,6 +59,7 @@ export function OfflineSync({
     async function syncCache() {
       await db.syncMeta.put({ key: "userId", value: userId });
       await db.syncMeta.bulkPut([
+        { key: "transactionDefaults", value: JSON.stringify(defaults) },
         { key: "lastSync", value: new Date().toISOString() },
         { key: "expiresAt", value: String(expiresAt) },
         { key: "pinHash", value: pinHash ?? "" },
@@ -137,7 +141,7 @@ export function OfflineSync({
     db.transaction("rw", db.tables, syncCache).catch(() => {
       console.warn("Could not update offline data");
     });
-  }, [userId, expiresAt, pinHash, accounts, categories, comments, transactions]);
+  }, [defaults, userId, expiresAt, pinHash, accounts, categories, comments, transactions]);
 
   return null;
 }

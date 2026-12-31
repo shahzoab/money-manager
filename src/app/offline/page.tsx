@@ -62,7 +62,7 @@ export default function OfflinePage() {
             Offline · Last updated {lastSync.toLocaleString()}
           </p>
         </header>
-        {adding ? <AddTransactionForm offline userId={snapshot.userId} /> : (
+        {adding ? <AddTransactionForm offline userId={snapshot.userId} defaults={snapshot.defaults} /> : (
           <>
             <Button className="w-full" onClick={() => window.location.assign("/transactions/new")}>
               Add Transaction

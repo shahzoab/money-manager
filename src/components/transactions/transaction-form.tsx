@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveTransactionDefaults, type TransactionDefaults } from "@/lib/transaction-defaults";
 import { AccountPicker } from "@/components/accounts/account-picker";
 import { format } from "date-fns";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import {
 import { ExpenseFavorites } from "@/components/transactions/expense-favorites";
 import { AmountCalculator } from "@/components/transactions/amount-calculator";
 import { EntityBadge } from "@/components/ui/entity-badge";
+import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { transactionTypeStyles } from "@/lib/transaction-type-styles";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -56,6 +58,7 @@ export type TransactionFormSubmitData = {
 
 type TransactionFormProps = {
   mode: "create" | "edit" | "duplicate";
+  defaults?: TransactionDefaults;
   initialValues?: Partial<TransactionFormValues>;
   submitLabel: string;
   pending: boolean;
@@ -98,6 +101,7 @@ function FormSection({
 
 export function TransactionForm({
   mode,
+  defaults,
   initialValues,
   submitLabel,
   pending,
@@ -129,15 +133,6 @@ export function TransactionForm({
   const [converting, setConverting] = useState(false);
   const [comment, setComment] = useState(initialValues?.comment ?? emptyValues.comment);
   const [date, setDate] = useState(() => initialValues?.date ?? format(new Date(), "yyyy-MM-dd"));
-  const [categoryId, setCategoryId] = useState(
-    initialValues?.categoryId ?? emptyValues.categoryId,
-  );
-  const [fromAccountId, setFromAccountId] = useState(
-    initialValues?.fromAccountId ?? emptyValues.fromAccountId,
-  );
-  const [toAccountId, setToAccountId] = useState(
-    initialValues?.toAccountId ?? emptyValues.toAccountId,
-  );
   type FormAccount = Awaited<ReturnType<typeof getTransactionAccounts>>[number];
   type FormCategory = Awaited<ReturnType<typeof getCategories>>[number];
   const [accounts, setAccounts] = useState<FormAccount[]>([]);
@@ -152,6 +147,26 @@ export function TransactionForm({
     initialCategory?.type === "INCOME" ? TransactionType.INCOME : emptyValues.type
   );
   const typeStyles = transactionTypeStyles(type);
+  type Selection = Pick<TransactionFormValues, "categoryId" | "fromAccountId" | "toAccountId">;
+  const [choices, setChoices] = useState<
+    Partial<Record<TransactionType | "existing", Partial<Selection>>>
+  >({});
+  const key = mode === "create" ? type : "existing";
+  const duplicateFallback = mode === "duplicate"
+    ? (accounts.find((a) => a.isDefault) ?? accounts[0])?.id
+    : undefined;
+  const base = mode === "create"
+    ? resolveTransactionDefaults(type, accounts, categories, defaults, initialValues)
+    : {
+        categoryId: initialValues?.categoryId ?? "",
+        fromAccountId: initialValues?.fromAccountId || duplicateFallback || "",
+        toAccountId: initialValues?.toAccountId || duplicateFallback || "",
+      };
+  const { categoryId, fromAccountId, toAccountId } = { ...base, ...choices[key] };
+
+  function select(fields: Partial<Selection>) {
+    setChoices((prev) => ({ ...prev, [key]: { ...prev[key], ...fields } }));
+  }
 
   useEffect(() => {
     async function loadFormData() {
@@ -176,17 +191,10 @@ export function TransactionForm({
       setAccounts(accs);
       setCachedBalances(cached);
       setCategories(cats as FormCategory[]);
-      if (mode !== "edit") {
-        const defaultAcc = accs.find((a) => a.isDefault) ?? accs[0];
-        if (defaultAcc) {
-          setFromAccountId((prev) => prev || defaultAcc.id);
-          setToAccountId((prev) => prev || defaultAcc.id);
-        }
-      }
     }
 
     void loadFormData();
-  }, [mode]);
+  }, []);
 
   const searchComments = useCallback(async (query: string) => {
     if (navigator.onLine) {
@@ -215,7 +223,7 @@ export function TransactionForm({
   );
 
   const validCategoryId =
-    categoryId && filteredCategories.some((category) => category.id === categoryId)
+    type !== TransactionType.TRANSFER && categoryId && filteredCategories.some((category) => category.id === categoryId)
       ? categoryId
       : "";
 
@@ -227,6 +235,10 @@ export function TransactionForm({
       </EntityBadge>
     ),
   }));
+
+  if (mode === "create" && categoryOptions.length) {
+    categoryOptions.unshift({ value: UNCATEGORIZED, label: <span>Uncategorized</span> });
+  }
 
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
@@ -461,8 +473,7 @@ export function TransactionForm({
             categoryId: validCategoryId,
           }}
           onApply={(favorite) => {
-            setFromAccountId(favorite.accountId);
-            setCategoryId(favorite.categoryId);
+            select({ fromAccountId: favorite.accountId, categoryId: favorite.categoryId });
             setComment(favorite.comment);
             setAmount(favorite.amount);
             setLastEditedAmountField("from");
@@ -480,7 +491,7 @@ export function TransactionForm({
                 accounts={accounts}
                 cached={cachedBalances}
                 value={fromAccountId}
-                onValueChange={setFromAccountId}
+                onValueChange={(fromAccountId) => select({ fromAccountId })}
               />
             </div>
             <div className={formFieldGroupClass}>
@@ -489,7 +500,7 @@ export function TransactionForm({
                 accounts={accounts}
                 cached={cachedBalances}
                 value={toAccountId}
-                onValueChange={setToAccountId}
+                onValueChange={(toAccountId) => select({ toAccountId })}
                 title="Select destination"
               />
             </div>
@@ -627,11 +638,11 @@ export function TransactionForm({
             <div className={formFieldGroupClass}>
               <Label>Category</Label>
               <PickerField
-                value={validCategoryId}
+                value={validCategoryId || (choices[key]?.categoryId === "" ? UNCATEGORIZED : "")}
                 onValueChange={(value) => {
                   // The desktop select can emit an empty value as its async
                   // options load. Keep the initial category until one is chosen.
-                  if (value) setCategoryId(value);
+                  if (value) select({ categoryId: value === UNCATEGORIZED ? "" : value });
                 }}
                 options={categoryOptions}
                 placeholder="Select category"
@@ -651,7 +662,7 @@ export function TransactionForm({
                   accounts={accounts}
                   cached={cachedBalances}
                   value={fromAccountId}
-                  onValueChange={setFromAccountId}
+                  onValueChange={(fromAccountId) => select({ fromAccountId })}
                 />
               </div>
             )}
@@ -663,7 +674,7 @@ export function TransactionForm({
                   accounts={accounts}
                   cached={cachedBalances}
                   value={toAccountId}
-                  onValueChange={setToAccountId}
+                  onValueChange={(toAccountId) => select({ toAccountId })}
                 />
               </div>
             )}

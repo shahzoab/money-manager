@@ -1,5 +1,6 @@
 "use client";
 
+import type { TransactionDefaults } from "@/lib/transaction-defaults";
 import { Suspense, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TransactionType } from "@/generated/prisma/enums";
@@ -20,13 +21,14 @@ function parseTypeParam(value: string | null): TransactionType | undefined {
 }
 
 type AddFormProps = {
+  defaults?: TransactionDefaults;
   offline?: boolean;
   userId: string;
   draft?: Omit<TransactionFormValues, "date" | "photoUrl"> & { tagIds: string[] };
   cancelHref?: string;
 };
 
-function AddTransactionFormInner({ offline, userId, draft, cancelHref }: AddFormProps) {
+function AddTransactionFormInner({ defaults, offline, userId, draft, cancelHref }: AddFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -44,6 +46,7 @@ function AddTransactionFormInner({ offline, userId, draft, cancelHref }: AddForm
   return (
     <TransactionForm
       mode={draft ? "duplicate" : "create"}
+      defaults={defaults}
       favoriteUserId={userId}
       submitLabel={draft ? "Save copy" : "Save Transaction"}
       pending={pending}

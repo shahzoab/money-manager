@@ -1,3 +1,4 @@
+import type { TransactionDefaults } from "@/lib/transaction-defaults";
 import type { TransactionTypeFilter } from "@/lib/transaction-filters";
 import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import type { TransactionType } from "@/generated/prisma/enums";
@@ -156,7 +157,17 @@ export async function queuePendingTransaction(
     pendingAction: "create",
   };
 
-  await offlineDb.transactions.put(record);
+  const db = offlineDb;
+  await db.transaction("rw", db.transactions, db.syncMeta, async () => {
+    await db.transactions.put(record);
+    const cached = await db.syncMeta.get("transactionDefaults");
+    if (cached) {
+      const defaults: TransactionDefaults = JSON.parse(cached.value);
+      const { categoryId, fromAccountId, toAccountId } = data;
+      defaults.recent[data.type] = { categoryId, fromAccountId, toAccountId };
+      await db.syncMeta.put({ key: cached.key, value: JSON.stringify(defaults) });
+    }
+  });
   dispatchOfflineQueueChanged();
   return id;
 }
@@ -265,14 +276,15 @@ export async function getOfflineSnapshot() {
   return db.transaction("r", db.tables, async () => {
     const userId = await getCurrentUserId();
     if (!userId) return null;
-    const [pin, lastSync, recentIds] = await db.syncMeta.bulkGet([
-      "pinHash", "lastSync", "recentIds",
+    const [pin, lastSync, recentIds, defaults] = await db.syncMeta.bulkGet([
+      "pinHash", "lastSync", "recentIds", "transactionDefaults",
     ]);
     if (!pin || !lastSync || !recentIds) return null;
 
     const recent = await db.transactions.bulkGet(JSON.parse(recentIds.value));
     return {
       userId,
+      defaults: defaults ? JSON.parse(defaults.value) as TransactionDefaults : undefined,
       pinHash: pin.value,
       lastSync: new Date(lastSync.value),
       accounts: await getCachedAccounts(),

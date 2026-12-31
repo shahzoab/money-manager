@@ -1,3 +1,4 @@
+import { loadTransactionDefaults } from "@/lib/data-loaders";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth-server";
 import { AppShell } from "@/components/layout/app-shell";
@@ -71,6 +72,7 @@ export default async function AppLayout({
       pinHash={settings?.appLockHash ?? null}
     >
       <OfflineSync
+        defaults={await loadTransactionDefaults(session.user.id)}
         userId={session.user.id}
         expiresAt={session.session.expiresAt.getTime()}
         pinHash={settings?.appLockEnabled ? settings.appLockHash : null}

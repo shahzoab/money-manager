@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { TransactionDefaults } from "@/lib/transaction-defaults";
+
 import type { TransactionTypeFilter } from "@/lib/transaction-filters";
 import { UNCATEGORIZED } from "@/lib/transaction-navigation";
 import { unstable_cache } from "next/cache";
@@ -368,3 +370,38 @@ export const loadTransactionById = cache(
       },
     ),
 );
+
+export const loadTransactionDefaults = cache(async (userId: string): Promise<TransactionDefaults> => {
+  const settings = await loadUserSettings(userId);
+  const useLastAccount = settings?.useLastAccount ?? false;
+  const useLastCategory = settings?.useLastCategory ?? false;
+  const recent = useLastAccount || useLastCategory
+    ? await cachedUserRead(
+        "recent-transaction-selections",
+        userId,
+        [],
+        [userCacheTag(userId, "transactions")],
+        async () => {
+          const rows = await db.$transaction(Object.values(TransactionType).map((type) =>
+            db.transaction.findFirst({
+              where: { userId, type, isReconciliation: false, recurringPaymentId: null },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              select: { type: true, fromAccountId: true, toAccountId: true, categoryId: true },
+            }),
+          ));
+          const selections: TransactionDefaults["recent"] = {};
+          for (const row of rows) {
+            if (row) selections[row.type] = row;
+          }
+          return selections;
+        },
+      )
+    : {};
+  return {
+    useLastAccount,
+    useLastCategory,
+    defaultExpenseCategoryId: settings?.defaultExpenseCategoryId ?? null,
+    defaultIncomeCategoryId: settings?.defaultIncomeCategoryId ?? null,
+    recent,
+  };
+});

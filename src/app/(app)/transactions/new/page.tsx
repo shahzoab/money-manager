@@ -1,3 +1,4 @@
+import { loadTransactionDefaults } from "@/lib/data-loaders";
 import { notFound } from "next/navigation";
 import { getTransaction } from "@/actions/transactions";
 import { requireSession } from "@/lib/auth-server";
@@ -41,7 +42,13 @@ export default async function NewTransactionPage({
         backLabel={draft ? "Details" : "Transactions"}
         backHref={backHref}
       />
-      <AddTransactionForm key={backHref} userId={user.id} draft={draft} cancelHref={backHref} />
+      <AddTransactionForm
+        key={backHref}
+        userId={user.id}
+        defaults={draft ? undefined : await loadTransactionDefaults(user.id)}
+        draft={draft}
+        cancelHref={backHref}
+      />
     </TransactionPageShell>
   );
 }

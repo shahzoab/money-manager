@@ -191,6 +191,10 @@ const settingsSchema = z.object({
   roundingMode: z.nativeEnum(RoundingMode).optional(),
   firstDayOfWeek: z.number().min(0).max(6).optional(),
   financialWeekStart: z.number().min(0).max(6).optional(),
+  useLastAccount: z.boolean().optional(),
+  useLastCategory: z.boolean().optional(),
+  defaultExpenseCategoryId: z.string().min(1).nullable().optional(),
+  defaultIncomeCategoryId: z.string().min(1).nullable().optional(),
   homePeriod: z.string().optional(),
   appLockEnabled: z.boolean().optional(),
   appLockHash: z.string().optional(),
@@ -207,6 +211,18 @@ export async function updateSettings(
 ) {
   const session = await requireSession();
   const data = settingsSchema.parse(input);
+
+  for (const [type, id] of [
+    ["EXPENSE", data.defaultExpenseCategoryId],
+    ["INCOME", data.defaultIncomeCategoryId],
+  ] as const) {
+    if (id) {
+      await db.category.findFirstOrThrow({
+        where: { id, type, userId: session.user.id },
+        select: { id: true },
+      });
+    }
+  }
 
   const settings = await db.userSettings.upsert({
     where: { userId: session.user.id },

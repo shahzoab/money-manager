@@ -251,6 +251,10 @@ model UserSettings {
   firstDayOfWeek   Int              @default(1)
   financialWeekStart Int            @default(1)
   homePeriod       String           @default("month")
+  useLastAccount           Boolean @default(false)
+  useLastCategory          Boolean @default(false)
+  defaultExpenseCategoryId String?
+  defaultIncomeCategoryId  String?
   appLockEnabled   Boolean          @default(false)
   appLockHash      String?
   locale           String           @default("en")

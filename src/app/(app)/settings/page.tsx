@@ -1,3 +1,4 @@
+import { getCategories } from "@/actions/categories";
 import { getSession } from "@/lib/auth-server";
 import { getSettings, getTags } from "@/actions/recurring";
 import { pageTitleClass, pageSubtitleClass } from "@/lib/form-field-styles";
@@ -5,9 +6,10 @@ import { SettingsPanel } from "@/components/settings/settings-panel";
 
 export default async function SettingsPage() {
   const session = await getSession();
-  const [settings, tags] = await Promise.all([
+  const [settings, tags, categories] = await Promise.all([
     getSettings(),
     getTags(),
+    getCategories(),
   ]);
 
   return (
@@ -22,6 +24,7 @@ export default async function SettingsPage() {
         user={session!.user}
         settings={settings}
         tags={tags}
+        categories={categories}
       />
     </div>
   );

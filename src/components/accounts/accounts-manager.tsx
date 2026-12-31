@@ -10,14 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ColorPickerField } from "@/components/ui/color-picker-field";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { EditorDialog } from "@/components/ui/editor-dialog";
+import { AppearanceField } from "@/components/ui/appearance-field";
 import { PickerField } from "@/components/ui/picker-field";
 import {
   createAccount,
@@ -28,9 +23,7 @@ import {
 import { AccountsReorderSheet } from "@/components/accounts/accounts-reorder-sheet";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { EntityActionsSheet } from "@/components/ui/entity-actions-sheet";
-import { IconPicker } from "@/components/ui/icon-picker";
-import { formatMoney, SUPPORTED_CURRENCIES } from "@/lib/currency-format";
-import { ACCOUNT_ICON_GROUPS } from "@/lib/icon-map";
+import { formatAmount, formatMoney, SUPPORTED_CURRENCIES } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -60,6 +53,10 @@ function createEmptyForm(defaultCurrency: string) {
     isDefault: false,
     notes: "",
   };
+}
+
+function balanceInput(balance: number) {
+  return formatAmount(balance).replaceAll(",", "");
 }
 
 function parseStartingBalance(value: string): number | null {
@@ -95,7 +92,7 @@ export function AccountsManager({
   const [reconcileNote, setReconcileNote] = useState("");
 
   function resetReconcileForm(account?: Account) {
-    setReconcileTarget(account ? String(account.balance) : "");
+    setReconcileTarget(account ? balanceInput(account.balance) : "");
     setReconcileDate(new Date().toISOString().split("T")[0]);
     setReconcileNote("");
   }
@@ -143,9 +140,6 @@ export function AccountsManager({
 
           await updateAccount(editing.id, accountPayload);
 
-          const needsReconcile =
-            Math.abs(targetBalance - editing.balance) >= BALANCE_EPSILON;
-
           if (needsReconcile) {
             await reconcileAccountBalance({
               accountId: editing.id,
@@ -172,11 +166,13 @@ export function AccountsManager({
 
   const reconcileDelta =
     editing && reconcileTarget !== ""
-      ? parseFloat(reconcileTarget) - editing.balance
+      ? parseFloat(reconcileTarget) - Number(balanceInput(editing.balance))
       : null;
+  // Display rounding alone must never create a balance adjustment.
+  const needsReconcile = reconcileDelta != null && Math.abs(reconcileDelta) >= BALANCE_EPSILON;
   const reconcilePreview =
     editing && reconcileDelta != null && !Number.isNaN(reconcileDelta)
-      ? Math.abs(reconcileDelta) >= BALANCE_EPSILON
+      ? needsReconcile
         ? reconcileDelta > 0
           ? `Will add +${formatMoney(reconcileDelta, editing.currency)} income`
           : `Will add -${formatMoney(Math.abs(reconcileDelta), editing.currency)} expense`
@@ -273,14 +269,17 @@ export function AccountsManager({
               Add Account
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editing ? "Edit Account" : "New Account"}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <EditorDialog
+            title={editing ? "Edit Account" : "New Account"}
+            submitLabel={editing ? "Save changes" : "Create account"}
+            pending={pending}
+            onSubmit={handleSubmit}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Name</Label>
+                <Label htmlFor="account-name">Name</Label>
                 <Input
+                  id="account-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   required
@@ -296,108 +295,109 @@ export function AccountsManager({
                   title="Select currency"
                 />
               </div>
+            </div>
+            <AppearanceField
+              kind="account"
+              icon={form.icon}
+              color={form.color}
+              onChange={(change) => setForm({ ...form, ...change })}
+            />
+            {editing && hidden ? (
+              <div className="flex items-center justify-between text-sm">
+                Balances hidden
+                <BalanceToggle />
+              </div>
+            ) : (
               <div className="space-y-2">
-                <Label>Color</Label>
-                <ColorPickerField
-                  value={form.color}
-                  onChange={(color) => setForm({ ...form, color })}
+                <Label htmlFor="account-startingBalance">Starting Balance</Label>
+                <AmountInput
+                  id="account-startingBalance"
+                  allowNegative
+                  value={form.startingBalance}
+                  onValueChange={(value) => setForm({ ...form, startingBalance: value })}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Icon</Label>
-                <IconPicker
-                  groups={ACCOUNT_ICON_GROUPS}
-                  value={form.icon}
-                  onChange={(icon) => setForm({ ...form, icon })}
-                  color={form.color}
-                  fallback="wallet"
-                />
-              </div>
-              {editing && hidden ? (
-                <div className="flex items-center justify-between text-sm">
-                  Balances hidden
-                  <BalanceToggle />
+            )}
+            {editing && !hidden && (
+              <div className="space-y-3 rounded-xl bg-surface-elevated/60 p-4">
+                <div>
+                  <h3 className="text-sm font-medium">Reconcile balance</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Changing the target adds a one-time adjustment to your history.
+                    Your starting balance and income/expense reports stay the same.
+                  </p>
                 </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label>Starting Balance</Label>
-                  <AmountInput
-                    allowNegative
-                    value={form.startingBalance}
-                    onValueChange={(value) => setForm({ ...form, startingBalance: value })}
-                  />
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>Notes</Label>
-                <Input
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <Label>Default account</Label>
-                <Switch
-                  checked={form.isDefault}
-                  onCheckedChange={(v) => setForm({ ...form, isDefault: v })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <Label>Hidden</Label>
-                <Switch
-                  checked={form.isHidden}
-                  onCheckedChange={(v) => setForm({ ...form, isHidden: v })}
-                />
-              </div>
-              {editing && !hidden && (
-                <div className="space-y-4 border-t border-border/60 pt-4">
-                  <div>
-                    <h3 className="text-sm font-medium">Reconcile balance</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Creates a one-time adjustment in your transaction history. Does not change
-                      starting balance or income/expense reports.
-                    </p>
-                  </div>
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Current balance</Label>
-                    <p className="text-lg font-semibold tabular-nums">
+                    <p className="break-words text-lg font-semibold tabular-nums">
                       {formatMoney(editing.balance, editing.currency)}
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Target balance</Label>
+                    <Label htmlFor="account-target">Target balance</Label>
                     <AmountInput
+                      id="account-target"
+                      fixedDecimals
+                      className="font-semibold tabular-nums"
                       allowNegative
                       value={reconcileTarget}
                       onValueChange={setReconcileTarget}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Date</Label>
-                    <Input
-                      type="date"
-                      value={reconcileDate}
-                      onChange={(e) => setReconcileDate(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Note (optional)</Label>
-                    <Input
-                      value={reconcileNote}
-                      onChange={(e) => setReconcileNote(e.target.value)}
-                      placeholder="e.g. Bank statement Mar 2026"
-                    />
-                  </div>
-                  {reconcilePreview && (
-                    <p className="text-sm text-muted-foreground">{reconcilePreview}</p>
-                  )}
                 </div>
-              )}
-              <Button type="submit" className="w-full" disabled={pending}>
-                {editing ? "Update" : "Create"}
-              </Button>
-            </form>
-          </DialogContent>
+                {needsReconcile && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="account-date">Date</Label>
+                      <Input
+                        id="account-date"
+                        type="date"
+                        value={reconcileDate}
+                        onChange={(e) => setReconcileDate(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="account-note">Note (optional)</Label>
+                      <Input
+                        id="account-note"
+                        value={reconcileNote}
+                        onChange={(e) => setReconcileNote(e.target.value)}
+                        placeholder="e.g. Bank statement Mar 2026"
+                      />
+                    </div>
+                  </div>
+                )}
+                {reconcilePreview && (
+                  <p className="text-sm text-muted-foreground">{reconcilePreview}</p>
+                )}
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="account-notes">Notes</Label>
+              <Input
+                id="account-notes"
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="account-default">Default account</Label>
+              <Switch
+                id="account-default"
+                checked={form.isDefault}
+                onCheckedChange={(v) => setForm({ ...form, isDefault: v })}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="account-hidden">Hidden</Label>
+              <Switch
+                id="account-hidden"
+                checked={form.isHidden}
+                onCheckedChange={(v) => setForm({ ...form, isHidden: v })}
+              />
+            </div>
+          </EditorDialog>
         </Dialog>
       </div>
 

@@ -9,7 +9,7 @@ import { TransactionType } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { listTextClass } from "@/lib/form-field-styles";
-import { formatMoney, wholeNumberFormat } from "@/lib/currency-format";
+import { formatMoney } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { deleteTransaction } from "@/actions/transactions";
@@ -65,11 +65,11 @@ export function TransactionList({ transactions, currency, showYear = false }: Tr
         <table className={cn("w-full min-w-0", listTextClass)}>
           <thead>
             <tr className="border-b border-border bg-surface-elevated text-left text-sm uppercase tracking-wider text-muted-foreground lg:text-xs">
-              <th className="px-3 py-4 sm:px-4 lg:py-3">Date</th>
-              <th className="px-3 py-4 sm:px-4 lg:py-3">Description</th>
+              <th className="px-2 py-4 sm:px-4 lg:py-3">Date</th>
+              <th className="px-2 py-4 sm:px-4 lg:py-3">Description</th>
               <th className="hidden px-4 py-4 md:table-cell lg:py-3">Category</th>
               <th className="hidden px-4 py-4 sm:table-cell lg:py-3">Account</th>
-              <th className="px-3 py-4 text-right sm:px-4 lg:py-3">Amount</th>
+              <th className="px-2 py-4 text-right sm:px-4 lg:py-3">Amount</th>
               <th className="hidden w-20 px-4 py-4 sm:table-cell lg:py-3" />
             </tr>
           </thead>
@@ -92,10 +92,10 @@ export function TransactionList({ transactions, currency, showYear = false }: Tr
                   router.push(getTransactionHref(tx.id, returnTo));
                 }}
               >
-                <td className="whitespace-nowrap px-3 py-4 tabular-nums text-muted-foreground sm:px-4 lg:py-3">
+                <td className="whitespace-nowrap px-2 py-4 tabular-nums text-muted-foreground sm:px-4 lg:py-3">
                   {format(new Date(tx.date), showYear ? "MMM d, yyyy" : "MMM d")}
                 </td>
-                <td className="max-w-[120px] truncate px-3 py-4 sm:max-w-none sm:px-4 lg:py-3">
+                <td className="max-w-[120px] truncate px-2 py-4 sm:max-w-none sm:px-4 lg:py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="truncate font-medium">{tx.comment || "—"}</div>
                     {tx.isPending && (
@@ -138,7 +138,7 @@ export function TransactionList({ transactions, currency, showYear = false }: Tr
                     : tx.fromAccount?.name ?? tx.toAccount?.name ?? "—"}
                 </td>
                 <td
-                  className={`whitespace-nowrap px-3 py-4 text-right text-base font-semibold tabular-nums sm:px-4 lg:py-3 lg:text-sm ${
+                  className={`whitespace-nowrap px-2 py-4 text-right text-base font-semibold tabular-nums sm:px-4 lg:py-3 lg:text-sm ${
                     tx.type === TransactionType.INCOME
                       ? "text-accent-secondary"
                       : tx.type === TransactionType.EXPENSE
@@ -151,20 +151,18 @@ export function TransactionList({ transactions, currency, showYear = false }: Tr
                   tx.fromAccount &&
                   tx.toAccount &&
                   tx.fromAccount.currency !== tx.toAccount.currency ? (
-                    <span className="text-sm">
-                      {formatMoney(Number(tx.amount), tx.fromAccount.currency, wholeNumberFormat)}
-                      <span className="mx-1 text-muted-foreground">→</span>
+                    <span className="inline-flex flex-col items-end text-sm sm:flex-row sm:items-center">
+                      {formatMoney(Number(tx.amount), tx.fromAccount.currency)}
+                      <span className="mx-1 text-muted-foreground max-sm:sr-only">→</span>
                       {formatMoney(
                         Number(tx.toAmount ?? tx.amount),
                         tx.toAccount.currency,
-                        wholeNumberFormat,
                       )}
                     </span>
                   ) : (
                     formatMoney(
                       Number(tx.amount),
                       tx.fromAccount?.currency ?? tx.toAccount?.currency ?? currency,
-                      wholeNumberFormat,
                     )
                   )}
                 </td>

@@ -19,6 +19,7 @@ import {
   loadUserSettings,
   loadUserTags,
 } from "@/lib/data-loaders";
+import { recurringAmountForStorage, recurringAmountFromStorage } from "@/lib/recurring-amount";
 import { expireUserCache } from "@/lib/cache-invalidation";
 
 const recurringSchema = z.object({
@@ -26,11 +27,11 @@ const recurringSchema = z.object({
     z.literal(TransactionType.EXPENSE),
     z.literal(TransactionType.INCOME),
   ]),
-  amount: z.number().positive(),
+  amount: z.number().positive().nullable().optional(),
   frequency: z.nativeEnum(RecurringFrequency),
   nextDueDate: z.coerce.date(),
   reminderAt: z.coerce.date().optional(),
-  autoCreate: z.boolean().default(true),
+  autoCreate: z.boolean().optional(),
   comment: z.string().optional(),
   categoryId: z.string().nullable().optional(),
   accountId: z.string().min(1),
@@ -86,17 +87,18 @@ export async function createRecurringPayment(
 ) {
   const session = await requireSession();
   const data = recurringSchema.parse(input);
+  const autoCreate = data.autoCreate ?? true;
   await assertRecurringRelations(session.user.id, data);
 
   const payment = await db.recurringPayment.create({
     data: {
       userId: session.user.id,
       type: data.type,
-      amount: data.amount,
+      amount: recurringAmountForStorage(data.amount, autoCreate),
       frequency: data.frequency,
       nextDueDate: data.nextDueDate,
       reminderAt: data.reminderAt,
-      autoCreate: data.autoCreate,
+      autoCreate,
       comment: data.comment,
       categoryId: data.categoryId,
       accountId: data.accountId,
@@ -121,10 +123,16 @@ export async function updateRecurringPayment(
 
   const { tagIds, ...paymentData } = data;
   const payment = await db.$transaction(async (tx) => {
-    await tx.recurringPayment.findFirstOrThrow({
+    const current = await tx.recurringPayment.findFirstOrThrow({
       where: { id, userId: session.user.id },
-      select: { id: true },
+      select: { amount: true, autoCreate: true },
     });
+
+    // Omission preserves the amount on partial updates. Explicit null clears it.
+    const amount = recurringAmountForStorage(
+      data.amount === undefined ? recurringAmountFromStorage(Number(current.amount)) : data.amount,
+      data.autoCreate ?? current.autoCreate,
+    );
 
     if (tagIds !== undefined) {
       await tx.recurringPaymentTag.deleteMany({
@@ -133,9 +141,10 @@ export async function updateRecurringPayment(
     }
 
     return tx.recurringPayment.update({
-      where: { id, userId: session.user.id },
+      where: { id, userId: session.user.id, ...current },
       data: {
         ...paymentData,
+        amount: data.amount === undefined ? undefined : amount,
         ...(tagIds !== undefined && {
           tags: tagIds.length
             ? { create: tagIds.map((tagId) => ({ tagId })) }

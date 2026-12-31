@@ -124,7 +124,7 @@ export async function processDueRecurringPaymentsForUser(userId?: string) {
       affectedUserIds.add(payment.userId);
       const pushResult = await sendPushNotificationToUser(payment.userId, {
         title: payment.comment?.trim() || "Recurring payment due",
-        body: formatAmount(amount),
+        body: amount > 0 ? formatAmount(amount) : "Your recurring payment is due.",
         url: "/recurring",
       });
 
@@ -136,6 +136,11 @@ export async function processDueRecurringPaymentsForUser(userId?: string) {
         });
       }
 
+      continue;
+    }
+
+    if (!(amount > 0)) {
+      console.warn("Skipping automatic payment without a positive amount", payment.id);
       continue;
     }
 

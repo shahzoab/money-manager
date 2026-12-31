@@ -10,7 +10,7 @@ import {
   getPendingTransactionRows,
   type PendingTransactionRow,
 } from "@/lib/offline-data";
-import { formatMoney, wholeNumberFormat } from "@/lib/currency-format";
+import { formatMoney } from "@/lib/currency-format";
 import { cn } from "@/lib/utils";
 
 function amountCurrency(row: PendingTransactionRow) {
@@ -79,7 +79,7 @@ export function OfflineQueuePanel() {
                 : row.type === TransactionType.EXPENSE
                   ? "-"
                   : ""}
-              {formatMoney(Number(row.amount), amountCurrency(row), wholeNumberFormat)}
+              {formatMoney(Number(row.amount), amountCurrency(row))}
             </p>
           </div>
         ))}

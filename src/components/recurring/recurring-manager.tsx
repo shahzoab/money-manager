@@ -15,12 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { EditorDialog } from "@/components/ui/editor-dialog";
 import { AccountPicker } from "@/components/accounts/account-picker";
 import { PickerField } from "@/components/ui/picker-field";
 import { Switch } from "@/components/ui/switch";
@@ -54,7 +50,7 @@ type Tag = Awaited<ReturnType<typeof getTags>>[number];
 type Payment = {
   id: string;
   type: TransactionType;
-  amount: number;
+  amount: number | null;
   frequency: RecurringFrequency;
   nextDueDate: Date | string;
   autoCreate: boolean;
@@ -135,7 +131,7 @@ function paymentToForm(payment: Payment, defaultAccountId = ""): RecurringForm {
       payment.type === TransactionType.INCOME
         ? TransactionType.INCOME
         : TransactionType.EXPENSE,
-    amount: String(payment.amount),
+    amount: payment.amount == null ? "" : String(payment.amount),
     frequency: payment.frequency,
     dueDate: due.date,
     dueTime: due.time,
@@ -239,8 +235,8 @@ export function RecurringManager({
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
 
-    const amount = parseFloat(form.amount);
-    if (!amount || amount <= 0) {
+    const amount = form.amount === "" ? null : Number(form.amount);
+    if (amount === null ? form.autoCreate : !Number.isFinite(amount) || amount <= 0) {
       toast.error("Enter a valid amount");
       return;
     }
@@ -333,13 +329,13 @@ export function RecurringManager({
             Add Recurring
           </Button>
           <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingPayment ? "Edit Recurring Payment" : "New Recurring Payment"}
-                </DialogTitle>
-              </DialogHeader>
-
+            <EditorDialog
+              title={editingPayment ? "Edit Recurring Payment" : "New Recurring Payment"}
+              submitLabel={editingPayment ? "Save changes" : "Create payment"}
+              pending={pending}
+              onSubmit={handleSave}
+              wide
+            >
               <Tabs
                 value={form.type}
                 onValueChange={(value) =>
@@ -354,7 +350,7 @@ export function RecurringManager({
                 <TabsList className="grid w-full grid-cols-2 bg-surface-elevated p-1">
                   <TabsTrigger
                     value={TransactionType.EXPENSE}
-                    className={transactionTypeStyles(TransactionType.EXPENSE).tab}
+                    className="data-[state=active]:bg-surface data-[state=active]:text-destructive"
                   >
                     Expense
                   </TabsTrigger>
@@ -367,132 +363,108 @@ export function RecurringManager({
                 </TabsList>
               </Tabs>
 
-              <form onSubmit={handleSave} className="space-y-6">
-                <div
-                  className={cn(
-                    "rounded-2xl border border-border/60 bg-surface-elevated/50 px-4 py-6 text-center ring-1 ring-inset",
-                    typeStyles.ring,
-                  )}
-                >
-                  <Label htmlFor="recurring-amount" className="sr-only">
-                    Amount
+              <div className="flex items-end gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Label htmlFor="recurring-amount">
+                    Amount {selectedAccount && `(${selectedAccount.currency})`}
+                    {!form.autoCreate && " (optional)"}
                   </Label>
-                  <div className="@container flex w-full items-center justify-center gap-1">
-                    {typeStyles.prefix ? (
-                      <span
-                        className={cn(
-                          "shrink-0 text-3xl font-semibold tabular-nums",
-                          typeStyles.amount,
-                        )}
+                  <AmountInput
+                    id="recurring-amount"
+                    value={form.amount}
+                    onValueChange={(amount) => setForm({ ...form, amount })}
+                    placeholder={form.autoCreate ? "0.00" : "No amount"}
+                    className={cn(
+                      "h-14 min-w-0 text-2xl font-semibold tabular-nums lg:h-14 lg:text-2xl",
+                      typeStyles.amount,
+                    )}
+                    required={form.autoCreate}
+                  />
+                </div>
+                <div className="flex h-14 items-center">
+                  <AmountCalculator
+                    onResult={(value) =>
+                      setForm((current) => ({ ...current, amount: String(value) }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <FormSection title="Details">
+                <div className={formFieldGroupClass}>
+                  <Label>Account</Label>
+                  <AccountPicker
+                    accounts={accounts}
+                    value={form.accountId}
+                    onValueChange={(accountId) => setForm({ ...form, accountId })}
+                  />
+                </div>
+
+                <div className={formFieldGroupClass}>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Category</Label>
+                    {selectedCategoryId ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground"
+                        onClick={() => setForm({ ...form, categoryId: "" })}
                       >
-                        {typeStyles.prefix}
-                      </span>
+                        Clear
+                      </Button>
                     ) : null}
-                    <AmountInput
-                      prominent
-                      id="recurring-amount"
-                      value={form.amount}
-                      onValueChange={(value) =>
-                        setForm({ ...form, amount: value })
+                  </div>
+                  <PickerField
+                    value={selectedCategoryId}
+                    onValueChange={(categoryId) => setForm({ ...form, categoryId })}
+                    options={categoryOptions}
+                    placeholder="Select category"
+                    title="Select category"
+                    emptyMessage="No categories yet - add one in Settings"
+                  />
+                </div>
+
+                <div className={formFieldGroupClass}>
+                  <Label htmlFor="recurring-comment">Comment</Label>
+                  <AutocompleteInput
+                    id="recurring-comment"
+                    value={form.comment}
+                    onChange={(comment) => setForm({ ...form, comment })}
+                    onSearch={getCommentSuggestions}
+                    placeholder="What is this recurring payment for?"
+                  />
+                </div>
+              </FormSection>
+
+              <FormSection title="Schedule">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className={formFieldGroupClass}>
+                    <Label>Frequency</Label>
+                    <PickerField
+                      value={form.frequency}
+                      onValueChange={(frequency) =>
+                        setForm({ ...form, frequency: frequency as RecurringFrequency })
                       }
-                      placeholder="0.00"
-                      className={cn(
-                        "h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-4xl font-bold tabular-nums shadow-none focus-visible:ring-0 sm:text-5xl",
-                        typeStyles.amount,
-                      )}
+                      options={frequencyOptions}
+                      placeholder="Select frequency"
+                      title="Select frequency"
+                    />
+                  </div>
+                  <div className={formFieldGroupClass}>
+                    <Label htmlFor="recurring-time">Time</Label>
+                    <Input
+                      id="recurring-time"
+                      type="time"
+                      value={form.dueTime}
+                      onChange={(event) =>
+                        setForm({ ...form, dueTime: event.target.value })
+                      }
                       required
                     />
                   </div>
-                  <div className="mt-3 flex justify-center">
-                    <AmountCalculator
-                      onResult={(value) =>
-                        setForm((current) => ({ ...current, amount: String(value) }))
-                      }
-                    />
-                  </div>
-                  {selectedAccount ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Scheduled from {selectedAccount.name} ({selectedAccount.currency})
-                    </p>
-                  ) : null}
-                </div>
-
-                <FormSection title="Details">
                   <div className={formFieldGroupClass}>
-                    <Label>Account</Label>
-                    <AccountPicker
-                      accounts={accounts}
-                      value={form.accountId}
-                      onValueChange={(accountId) => setForm({ ...form, accountId })}
-                    />
-                  </div>
-
-                  <div className={formFieldGroupClass}>
-                    <div className="flex items-center justify-between gap-2">
-                      <Label>Category</Label>
-                      {selectedCategoryId ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs text-muted-foreground"
-                          onClick={() => setForm({ ...form, categoryId: "" })}
-                        >
-                          Clear
-                        </Button>
-                      ) : null}
-                    </div>
-                    <PickerField
-                      value={selectedCategoryId}
-                      onValueChange={(categoryId) => setForm({ ...form, categoryId })}
-                      options={categoryOptions}
-                      placeholder="Select category"
-                      title="Select category"
-                      emptyMessage="No categories yet - add one in Settings"
-                    />
-                  </div>
-
-                  <div className={formFieldGroupClass}>
-                    <Label htmlFor="recurring-comment">Comment</Label>
-                    <AutocompleteInput
-                      id="recurring-comment"
-                      value={form.comment}
-                      onChange={(comment) => setForm({ ...form, comment })}
-                      onSearch={getCommentSuggestions}
-                      placeholder="What is this recurring payment for?"
-                    />
-                  </div>
-                </FormSection>
-
-                <FormSection title="Schedule">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className={formFieldGroupClass}>
-                      <Label>Frequency</Label>
-                      <PickerField
-                        value={form.frequency}
-                        onValueChange={(frequency) =>
-                          setForm({ ...form, frequency: frequency as RecurringFrequency })
-                        }
-                        options={frequencyOptions}
-                        placeholder="Select frequency"
-                        title="Select frequency"
-                      />
-                    </div>
-                    <div className={formFieldGroupClass}>
-                      <Label htmlFor="recurring-time">Time</Label>
-                      <Input
-                        id="recurring-time"
-                        type="time"
-                        value={form.dueTime}
-                        onChange={(event) =>
-                          setForm({ ...form, dueTime: event.target.value })
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div className={formFieldGroupClass}>
-                    <Label htmlFor="recurring-date">Date</Label>
+                    <Label htmlFor="recurring-date">Next due date</Label>
                     <Input
                       id="recurring-date"
                       type="date"
@@ -503,67 +475,59 @@ export function RecurringManager({
                       required
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-surface-elevated/40 p-4">
-                    <div className="min-w-0">
-                      <Label htmlFor="recurring-auto-create">
-                        Automatically add transaction
-                      </Label>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Turn this off to get a due notification without creating a transaction.
-                      </p>
-                    </div>
-                    <Switch
-                      id="recurring-auto-create"
-                      checked={form.autoCreate}
-                      onCheckedChange={(autoCreate) =>
-                        setForm({ ...form, autoCreate })
-                      }
-                    />
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-surface-elevated/40 p-4">
+                  <div className="min-w-0">
+                    <Label htmlFor="recurring-auto-create">
+                      Automatically add transaction
+                    </Label>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {form.autoCreate ? "Adds a transaction on each due date." : "Sends a reminder only."}
+                    </p>
+                  </div>
+                  <Switch
+                    id="recurring-auto-create"
+                    checked={form.autoCreate}
+                    onCheckedChange={(autoCreate) =>
+                      setForm({ ...form, autoCreate })
+                    }
+                  />
+                </div>
+              </FormSection>
+
+              {tags.length > 0 ? (
+                <FormSection title="Tags">
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => {
+                      const selected = form.tagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() => toggleTag(tag.id)}
+                          className={cn(
+                            "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                            selected
+                              ? "border-transparent"
+                              : "border-border/70 bg-surface text-muted-foreground hover:text-foreground",
+                          )}
+                          style={
+                            selected
+                              ? {
+                                  background: `${tag.color}22`,
+                                  color: tag.color,
+                                }
+                              : undefined
+                          }
+                        >
+                          {tag.name}
+                        </button>
+                      );
+                    })}
                   </div>
                 </FormSection>
-
-                {tags.length > 0 ? (
-                  <FormSection title="Tags">
-                    <div className="flex flex-wrap gap-2">
-                      {tags.map((tag) => {
-                        const selected = form.tagIds.includes(tag.id);
-                        return (
-                          <button
-                            key={tag.id}
-                            type="button"
-                            onClick={() => toggleTag(tag.id)}
-                            className={cn(
-                              "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-                              selected
-                                ? "border-transparent"
-                                : "border-border/70 bg-surface text-muted-foreground hover:text-foreground",
-                            )}
-                            style={
-                              selected
-                                ? {
-                                    background: `${tag.color}22`,
-                                    color: tag.color,
-                                  }
-                                : undefined
-                            }
-                          >
-                            {tag.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </FormSection>
-                ) : null}
-
-                <Button type="submit" className="w-full" disabled={pending}>
-                  {pending
-                    ? "Saving..."
-                    : editingPayment
-                      ? "Save Changes"
-                      : "Create Recurring Payment"}
-                </Button>
-              </form>
-            </DialogContent>
+              ) : null}
+            </EditorDialog>
           </Dialog>
         </div>
       </div>
@@ -684,9 +648,11 @@ function PaymentCard({
           </div>
 
           <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
-            <p className={cn("font-semibold tabular-nums", styles.amount)}>
-              {formatMoney(Number(payment.amount), currency)}
-            </p>
+            {payment.amount != null && (
+              <p className={cn("font-semibold tabular-nums", styles.amount)}>
+                {formatMoney(payment.amount, currency)}
+              </p>
+            )}
             <div className="flex gap-1">
               <Button
                 variant="ghost"

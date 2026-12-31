@@ -11,21 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ColorPickerField } from "@/components/ui/color-picker-field";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { EditorDialog } from "@/components/ui/editor-dialog";
+import { AppearanceField } from "@/components/ui/appearance-field";
 import { PickerField } from "@/components/ui/picker-field";
 import { createCategory, updateCategory, deleteCategory } from "@/actions/categories";
 import { CategoriesReorderSheet } from "@/components/categories/categories-reorder-sheet";
 import { EntityBadge } from "@/components/ui/entity-badge";
 import { EntityActionsSheet } from "@/components/ui/entity-actions-sheet";
-import { IconPicker } from "@/components/ui/icon-picker";
-import { CATEGORY_ICON_GROUPS } from "@/lib/icon-map";
 import { transactionTypeStyles } from "@/lib/transaction-type-styles";
 import { toast } from "sonner";
 
@@ -179,14 +172,16 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
               Add Category
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editing ? "Edit Category" : "New Category"}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <EditorDialog
+            title={editing ? "Edit Category" : "New Category"}
+            submitLabel={editing ? "Save changes" : "Create category"}
+            pending={pending}
+            onSubmit={handleSubmit}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Name</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                <Label htmlFor="category-name">Name</Label>
+                <Input id="category-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
               </div>
               <div className="space-y-2">
                 <Label>Type</Label>
@@ -198,36 +193,24 @@ export function CategoriesManager({ categories: initial }: { categories: Categor
                   title="Select type"
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Color</Label>
-                <ColorPickerField
-                  value={form.color}
-                  onChange={(color) => setForm({ ...form, color })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Icon</Label>
-                <IconPicker
-                  groups={CATEGORY_ICON_GROUPS}
-                  value={form.icon}
-                  onChange={(icon) => setForm({ ...form, icon })}
-                  color={form.color}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Monthly Limit (optional)</Label>
-                <AmountInput
-                  value={form.monthlyLimit}
-                  onValueChange={(value) =>
-                    setForm({ ...form, monthlyLimit: value })
-                  }
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={pending}>
-                {editing ? "Update" : "Create"}
-              </Button>
-            </form>
-          </DialogContent>
+            </div>
+            <AppearanceField
+              kind="category"
+              icon={form.icon}
+              color={form.color}
+              onChange={(change) => setForm({ ...form, ...change })}
+            />
+            <div className="space-y-2">
+              <Label htmlFor="category-monthlyLimit">Monthly Limit (optional)</Label>
+              <AmountInput
+                id="category-monthlyLimit"
+                value={form.monthlyLimit}
+                onValueChange={(value) =>
+                  setForm({ ...form, monthlyLimit: value })
+                }
+              />
+            </div>
+          </EditorDialog>
         </Dialog>
       </div>
 

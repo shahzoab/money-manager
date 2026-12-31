@@ -1,3 +1,5 @@
+import { recurringAmountFromStorage } from "@/lib/recurring-amount";
+
 type DecimalLike = { toString(): string };
 type DateLike = Date | string;
 
@@ -64,7 +66,7 @@ export function serializeRecurringPayment<
 >(payment: T) {
   return {
     ...payment,
-    amount: Number(payment.amount),
+    amount: recurringAmountFromStorage(Number(payment.amount)),
     nextDueDate: toIsoString(payment.nextDueDate),
     reminderAt: payment.reminderAt ? toIsoString(payment.reminderAt) : null,
     createdAt: toIsoString(payment.createdAt),

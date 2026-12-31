@@ -9,7 +9,7 @@ import {
   ChevronRight,
   Scale,
 } from "lucide-react";
-import { formatAmount, wholeNumberFormat } from "@/lib/currency-format";
+import { formatAmount } from "@/lib/currency-format";
 
 type TransactionSummaryCardsProps = {
   income: number;
@@ -76,7 +76,7 @@ export function TransactionSummaryCards({
             ) : label}
           </dt>
           <dd className="mt-2 text-xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-2xl">
-            <Balance>{formatAmount(value, wholeNumberFormat)}</Balance>
+            <Balance>{formatAmount(value)}</Balance>
           </dd>
         </div>
       ))}

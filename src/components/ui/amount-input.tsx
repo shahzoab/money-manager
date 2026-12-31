@@ -11,11 +11,12 @@ type AmountInputProps = Omit<
   value: string;
   onValueChange: (value: string) => void;
   allowNegative?: boolean;
+  fixedDecimals?: boolean;
   prominent?: boolean;
 };
 
 export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
-  ({ value, onValueChange, allowNegative = false, prominent = false, ...props }, ref) => (
+  ({ value, onValueChange, allowNegative = false, prominent = false, fixedDecimals, ...props }, ref) => (
     <NumericFormat
       {...props}
       value={value}
@@ -29,6 +30,8 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
       inputMode="decimal"
       thousandSeparator=","
       decimalSeparator="."
+      decimalScale={fixedDecimals ? 2 : undefined}
+      fixedDecimalScale={fixedDecimals}
       pattern="-?[0-9,]*[.]?[0-9]{0,2}"
       title="Enter an amount with up to two decimal places"
       allowNegative={allowNegative}
